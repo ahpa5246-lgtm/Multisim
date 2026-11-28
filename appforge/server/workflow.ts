@@ -349,14 +349,22 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       for (let attempt = 0; attempt <= mission.retryLimit; attempt++) {
         if (run.projectReview?.verdict === 'accept') return run;
         checkBudget(run, mission);
-        const generated = await generateProject(call, mission, research, run.projectCandidate, run.projectReview?.feedback);
-        run = save(run, {projectCandidate: generated.project, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'artifact', detail: 'Multi-file project generated; execution not verified.', usage: generated.usage});
+        const generated = await generateProject(call, mission, research, run.projectCandidate, run.projectReview?.feedback, {
+          checkpoint: run.sparkCheckpoint,
+          beforeCall: () => checkBudget(run!, mission),
+          record: (checkpoint, result, detail) => {
+            run = save(run!, {sparkCheckpoint:checkpoint,status:'ready'}, {kind:'completed',detail,usage:result.usage});
+          },
+        });
+        run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         checkBudget(run, mission);
         const review = await reviewProject(call, mission, generated.project, research);
         run = save(run, {projectReview: {digest: review.digest, verdict: review.verdict, feedback: review.feedback}, status: review.verdict === 'accept' ? 'reviewed' : 'paused'}, {kind: review.verdict === 'accept' ? 'completed' : 'failed', detail: review.feedback, usage: review.usage});
         if (review.verdict === 'accept') return run;
       }
       return run;
+    } catch (error) {
+      return save(run, {status:'paused'}, {kind:'verification',detail:error instanceof Error ? error.message : 'Spark failed'});
     } finally { active = false; }
   }
 

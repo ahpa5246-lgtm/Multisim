@@ -233,6 +233,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured || !data.projectPublishingConfigured} onClick={() => void submit('build-project-publish', task.id)}>Verify and publish multi-file project</button>
             {!data.projectPublishingConfigured && <p className="subtle">Independent project verifier is not configured. Publication is disabled.</p>}
           </>}
+          {run?.sparkCheckpoint && <p role="status">Spark: {run.sparkCheckpoint.phase} · {run.sparkCheckpoint.files.length}/{run.sparkCheckpoint.plan?.files.length ?? '?'} files · integration round {run.sparkCheckpoint.integrationRound}</p>}
           {run?.projectCandidate && <details open><summary>Project files ({run.projectCandidate.files.length})</summary>
             <p>Entry: <code>{run.projectCandidate.entry}</code></p>
             <button type="button" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify(run.projectCandidate, null, 2)], {type:'application/json'})); const a = document.createElement('a'); a.href=url; a.download='appforge-project.json'; a.click(); window.setTimeout(()=>URL.revokeObjectURL(url),1000); }}>Export project manifest</button>

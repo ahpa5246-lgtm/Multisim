@@ -95,6 +95,15 @@ export type FinalReview = {
   corrections: Record<Role, string>;
   restarted: boolean;
 };
+export type SparkCheckpoint = {
+  phase: 'architecture' | 'planning' | 'implementation' | 'integration' | 'complete';
+  architecture?: string;
+  plan?: {entry:string; files:{path:string; purpose:string; action:'write'|'keep'}[]};
+  files: {path:string;content:string}[];
+  integrationRound: number;
+  pending?: string[];
+  feedback?: string;
+};
 export type GuildRun = {
   taskId: string;
   stage: RunStage;
@@ -108,6 +117,7 @@ export type GuildRun = {
   toolInventory?: ToolInventory;
   finalReviews?: FinalReview[];
   attemptStart?: number;
+  sparkCheckpoint?: SparkCheckpoint;
   projectCandidate?: { version: 1; entry: string; files: { path: string; content: string }[] };
   projectVerification?: { digest: string; checks: { requirementId: string; passed: boolean; evidence: string }[] };
   projectPublication?: { branch: string; url: string };

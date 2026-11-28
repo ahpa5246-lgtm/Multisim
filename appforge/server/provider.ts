@@ -18,7 +18,7 @@ export type Provider = (request: {
 }) => Promise<ProviderResult>;
 
 export function openAIProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image }) => {
+  return async ({ model, instructions, data, image, localMaxTokens }) => {
     let response: Response;
     try {
       response = await send('https://api.openai.com/v1/responses', {
@@ -30,7 +30,7 @@ export function openAIProvider(key: string, send: typeof fetch = fetch): Provide
           model, instructions, input: image ? [{ role: 'user', content: [
             { type: 'input_text', text: data },
             { type: 'input_image', image_url: `data:${image.mime};base64,${image.base64}`, detail: 'low' },
-          ] }] : data, store: false, max_output_tokens: 2500,
+          ] }] : data, store: false, max_output_tokens: localMaxTokens ? Math.min(16000, Math.max(2500, localMaxTokens)) : 2500,
           text: { format: {
             type: 'json_schema', name: 'engineering_stage', strict: true,
             schema: {
@@ -61,7 +61,7 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
   let value: { output?: string; verdict?: string };
   try { value = JSON.parse(raw); }
   catch { throw new Error(`${provider} returned malformed stage output.`); }
-  if (typeof value?.output !== 'string' || !value.output.trim() || value.output.length > 28_000 ||
+  if (typeof value?.output !== 'string' || !value.output.trim() || value.output.length > 100_000 ||
       (value.verdict !== 'accept' && value.verdict !== 'revise')) {
     throw new Error(`${provider} returned an invalid stage result.`);
   }
@@ -71,7 +71,7 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
 }
 
 export function geminiProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image }) => {
+  return async ({ model, instructions, data, image, localMaxTokens }) => {
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
@@ -90,7 +90,7 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
             ...(image ? [{ inlineData: { mimeType: image.mime, data: image.base64 } }] : []),
           ] }],
           generationConfig: {
-            maxOutputTokens: 4096,
+            maxOutputTokens: localMaxTokens ? Math.min(16000, Math.max(4096, localMaxTokens)) : 4096,
             responseMimeType: 'application/json',
             responseJsonSchema: {
               type: 'object',
