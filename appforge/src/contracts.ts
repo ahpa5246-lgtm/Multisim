@@ -102,6 +102,7 @@ export type SparkCheckpoint = {
   plan?: {entry:string; files:{path:string; purpose:string; action:'write'|'keep'}[]};
   files: {path:string;content:string}[];
   integrationRound: number;
+  integrationBlocked?: boolean;
   pending?: string[];
   feedback?: string;
 };
@@ -123,6 +124,7 @@ export type GuildRun = {
   projectCandidate?: { version: 1; entry: string; files: { path: string; content: string }[] };
   projectVerification?: { digest: string; checks: { requirementId: string; passed: boolean; evidence: string }[] };
   projectPublication?: { branch: string; url: string };
+  projectDraft?: {branch:string;url:string;commit:string;digest:string;paths:string[]};
   projectReview?: { digest: string; verdict: 'accept' | 'revise'; feedback: string };
   applicationCandidate?: { html: string; revise?: boolean };
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };

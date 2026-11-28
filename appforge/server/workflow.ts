@@ -1,7 +1,8 @@
+import type { SaveProjectDraft } from './project-draft.ts';
 import { analyzeRepositories } from './repository-analysis.ts';
 import { runAgentStages, type StageRole } from './agent-stages.ts';
 import type { ProjectRelease } from './project-release.ts';
-import { assertProjectRelease, projectDigest } from './project-bundle.ts';
+import { assertProjectRelease, projectDigest, validateProject } from './project-bundle.ts';
 import { generateProject, reviewProject } from './project-agent.ts';
 import { compactEvents, compactInventory, compactReferences, compactResearch } from './local-context.ts';
 import { scoutInventoryInstructions, type PrepareToolInventory } from './inventory.ts';
@@ -18,7 +19,7 @@ type Store = ReturnType<typeof openStore>;
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 
-export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider, projectRelease?: ProjectRelease) {
+export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider, projectRelease?: ProjectRelease, saveProjectDraft?: SaveProjectDraft) {
   let active = false;
 
   function save(run: GuildRun, updates: Partial<GuildRun>, event: Omit<RunEvent, 'timestamp' | 'stage'>) {
@@ -375,7 +376,18 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     const mission = store.getMission();
     const call = ensureProvider(mission);
     active = true;
+    async function syncDraft(current:GuildRun){
+      if(!saveProjectDraft)return current;
+      const checkpoint=current.sparkCheckpoint;
+      const input=checkpoint?.plan&&checkpoint.files.length===checkpoint.plan.files.length?{version:1,entry:checkpoint.plan.entry,files:checkpoint.files}:current.projectCandidate;
+      if(!input)return current;
+      const project=validateProject(input);
+      if(current.projectDraft?.digest===projectDigest(project))return current;
+      const draft=await saveProjectDraft(mission.repository,mission.application,project,current.projectDraft);
+      return save(current,{projectDraft:draft},{kind:'verification',detail:'Unverified development draft saved to '+draft.branch});
+    }
     try {
+      run=await syncDraft(run);
       const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed').map(e=>({stage:e.stage,detail:e.detail}))};
       let research: unknown;
       for (let round=0;round<=mission.retryLimit;round++) {
@@ -401,6 +413,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
           },
         });
         run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
+        run=await syncDraft(run);
         checkBudget(run, mission);
         const reviewLevels=await projectStages(run,mission,'Quill',projectDigest(generated.project),{research,project:generated.project});
         run=reviewLevels.run;
@@ -412,7 +425,9 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       }
       return run;
     } catch (error) {
-      return save(store.getRun() ?? run, {status:'paused'}, {kind:'verification',detail:error instanceof Error ? error.message : 'Project workflow failed'});
+      let current=store.getRun() ?? run;
+      try{current=await syncDraft(current);}catch(draftError){current=save(current,{}, {kind:'verification',detail:'GitHub draft save failed: '+String(draftError)});}
+      return save(current, {status:'paused'}, {kind:'verification',detail:error instanceof Error ? error.message : 'Project workflow failed'});
     } finally { active = false; }
   }
 

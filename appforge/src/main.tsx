@@ -231,9 +231,12 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           {!run?.applicationArtifact && !run?.applicationCandidate && run?.stage !== 'Escalation' && !run?.projectPublication && <>
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured} onClick={() => void submit('build-project', task.id)}>Build multi-file project</button>
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured || !data.projectPublishingConfigured} onClick={() => void submit('build-project-publish', task.id)}>Verify and publish multi-file project</button>
-            {!data.projectPublishingConfigured && <p className="subtle">Independent project verifier is not configured. Publication is disabled.</p>}
+            {!data.projectPublishingConfigured && <p className="subtle">Independent project verifier is not configured. Verified release is disabled; development drafts can still be saved to GitHub.</p>}
           </>}
+          {!data.githubConfigured && <p role="alert">Set APPFORGE_GITHUB_TOKEN on the server (repository Contents: write) to save development drafts.</p>}
+          {run?.projectDraft && <p><a href={run.projectDraft.url}>Open unverified development draft: {run.projectDraft.branch}</a></p>}
           {Boolean(run?.agentStages?.length) && <details open><summary>Specialist agent stages ({run?.agentStages?.length})</summary>{run?.agentStages?.map((stage,index)=><details key={index}><summary>{stage.role} / {stage.level} — {stage.verdict}</summary><pre>{stage.output}</pre></details>)}</details>}
+          {run?.sparkCheckpoint?.integrationBlocked && <p>Integration repair budget reached. Resume multi-file project to start a new targeted repair cycle.</p>}
           {run?.sparkCheckpoint && <p role="status">Spark: {run.sparkCheckpoint.phase} · {run.sparkCheckpoint.files.length}/{run.sparkCheckpoint.plan?.files.length ?? '?'} files · integration round {run.sparkCheckpoint.integrationRound}</p>}
           {run?.projectCandidate && <details open><summary>Project files ({run.projectCandidate.files.length})</summary>
             <p>Entry: <code>{run.projectCandidate.entry}</code></p>
