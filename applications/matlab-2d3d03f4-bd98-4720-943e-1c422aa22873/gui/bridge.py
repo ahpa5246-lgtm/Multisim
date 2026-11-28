@@ -24,5 +24,5 @@ class UIBridge(QObject):
 
     def update_ui(self):
         """Synchronizes the workspace browser with the current symbol table state."""
-        symbols = self.engine.symbol_table.get_all()
-        self.ide.refresh_workspace(symbols)
+        symbols_info = self.engine.symbol_table.get_info()
+        self.ide.workspace.update_workspace(symbols_info)

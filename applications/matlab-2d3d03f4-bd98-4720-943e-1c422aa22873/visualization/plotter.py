@@ -7,7 +7,6 @@ class Plotter(QWidget):
     """VTK-integrated module for rendering 2D and 3D graphical output derived from matrix data."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.layout = None
         self.vtk_widget = QVTKRenderWindowInteractor(self)
         self.renderer = vtk.vtkRenderer()
         self.vtk_widget.GetRenderWindow().AddRenderer(self.renderer)
@@ -18,7 +17,7 @@ class Plotter(QWidget):
         """Renders 2D line plots using vtkPolyData."""
         points = vtk.vtkPoints()
         for i in range(len(x)):
-            points.InsertNextPoint(x[i], y[i], 0.0)
+            points.InsertNextPoint(float(x[i]), float(y[i]), 0.0)
 
         poly_line = vtk.vtkPolyLine()
         poly_line.GetPointIds().SetNumberOfIds(len(x))
@@ -38,6 +37,7 @@ class Plotter(QWidget):
         actor = vtk.vtkActor()
         actor.SetMapper(mapper)
         actor.GetProperty().SetColor(0.0, 1.0, 0.0)
+        actor.GetProperty().SetLineWidth(2.0)
 
         self.renderer.AddActor(actor)
         self.renderer.ResetCamera()
