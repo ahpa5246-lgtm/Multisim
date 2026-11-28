@@ -226,3 +226,8 @@ The production build and all seven existing tests passed. Chromium verified desk
 
 - Reviewed missions can generate and download a standalone HTML application independently of the agreement artifact. Generated code remains unverified and is not executed by AppForge.
 - All 13 server tests, the production build, and the diff check passed. The new test uses a fixture provider. Next: verify live provider output against a bounded numerical workbench brief and compare behavior to its acceptance criteria.
+
+### Automatic browser application flow
+
+- A repository and app name can define a mission without a custom brief. The automatic build button advances the server through agent review and requests a browser artifact.
+- Fourteen tests passed, including a numerical mission using a simulated provider. The production build and diff check passed. Live generation, browser verification of model output, and application publishing remain open.

@@ -235,3 +235,25 @@ test('browser application generation is review gated and preserves the agreement
     await assert.rejects(() => engine.generate(task.id, run.revision, 'application'), /already/);
   } finally { store.close(); }
 });
+
+test('one automatic build uses an app name and repository to produce an artifact', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    store.saveMission({ ...initialMission, repository: 'https://github.com/example/test',
+      application: 'Matrix workbench', objectives: '', provider: 'OpenAI', model: 'fixture' });
+    const [task] = store.listTasks();
+    assert.match(task.expectedBehavior, /Matrix workbench/);
+    let calls = 0;
+    const engine = workflow(store, async ({ instructions }) => {
+      calls++;
+      return { verdict: 'accept', output: instructions.includes('standalone browser application')
+        ? '<!doctype html><html><head><title>Test</title></head><body>Fixture application</body></html>'
+        : 'Fixture review' };
+    }, 'rules', undefined);
+    const run = await engine.buildApplication(task.id, undefined);
+    assert.equal(calls, 5);
+    assert.equal(run.status, 'reviewed');
+    assert.match(store.getRun()?.applicationArtifact?.html ?? '', /Fixture application/);
+    assert.ok(run.events.some(event => event.detail === 'Operator selected automatic plan advancement.'));
+  } finally { store.close(); }
+});

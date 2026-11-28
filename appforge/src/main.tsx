@@ -220,18 +220,23 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
         {!task && <p>Add a repository, application name, and brief in Mission Setup.</p>}
         {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
+          {!run?.applicationArtifact && run?.stage !== 'Escalation' && run?.status !== 'working' &&
+            <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
+              onClick={() => void submit('build', task.id)}>Build application automatically</button>}
+          {data.automaticBuild && <p role="status">Automatic build in progress. AppForge will advance through review and request the application artifact.</p>}
+          {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
           {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
-            <button disabled={pending || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
+            <button disabled={pending || data.automaticBuild || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
               {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : !run || (run.stage === 'Scout' && !run.events.length) ? 'Start Scout' : 'Run next stage'}
             </button>}
-          {run && run.status !== 'working' && <button type="button" disabled={pending} onClick={() => {
+          {run && run.status !== 'working' && <button type="button" disabled={pending || data.automaticBuild} onClick={() => {
             if (window.confirm('Restart at Scout and clear this run’s results and logs? Mission settings are kept.')) {
               void submit('restart', task.id);
             }
           }}>Restart from scratch</button>}
           {run?.artifact?.markdown && !run.artifact.publication && <>
-            <button type="button" disabled={pending || !data.githubConfigured} onClick={() => {
+            <button type="button" disabled={pending || data.automaticBuild || !data.githubConfigured} onClick={() => {
               if (window.confirm(`Publish this draft to a new branch in ${data.mission.repository}?`)) void submit('publish', task.id);
             }}>Publish agreement to GitHub</button>
             {!data.githubConfigured && <p>Set APPFORGE_GITHUB_TOKEN on the server to enable publishing.</p>}
@@ -239,10 +244,10 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
           {run?.status === 'reviewed' && !run.applicationArtifact &&
-            <button type="button" disabled={pending || !data.providerConfigured}
+            <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('generate-application', task.id)}>Generate browser application</button>}
           {run?.status === 'reviewed' && !run.artifact?.markdown &&
-            <button type="button" disabled={pending || !data.providerConfigured}
+            <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate agreement'}</button>}
         </>}
         {error && <p role="alert">{error}</p>}
@@ -283,7 +288,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
       <div className="fields">{strings.map(([key, label]) => <label key={key}>{label}
         <input type={key === 'repository' ? 'url' : 'text'} required={key === 'repository' || key === 'application'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
       </label>)}</div>
-      <label>Objectives<textarea required value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
+      <label>Objectives (optional)<textarea value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
       <p className="subtle">Use OpenAI or Gemini. Set OPENAI_API_KEY or GEMINI_API_KEY on the server for the provider you choose.</p>
     </Panel>
     <Panel title="Execution settings">
@@ -386,7 +391,7 @@ function App() {
   }
 
   useEffect(() => {
-    if (!advancing && data?.run?.status !== 'working') return;
+    if (!advancing && !data?.automaticBuild && data?.run?.status !== 'working') return;
     const timer = window.setTimeout(() => setAttempt(value => value + 1), 2000);
     return () => window.clearTimeout(timer);
   }, [advancing, data, attempt]);
@@ -402,6 +407,11 @@ function App() {
         const body: { error?: string } = await response.json().catch(() => ({}));
         setAttempt(value => value + 1);
         throw new Error(body.error ?? 'The workflow request failed.');
+      }
+      if (response.status === 202) {
+        setData(current => current && { ...current, automaticBuild: true, automaticBuildError: undefined });
+        setAttempt(value => value + 1);
+        return;
       }
       const run = await response.json() as GuildRun;
       setData(current => current && { ...current, run });

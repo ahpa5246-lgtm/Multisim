@@ -55,10 +55,10 @@ export function validateMission(input: unknown): Mission {
     const agent = record(preferences[role]);
     agents[role] = { model: field(agent, 'model', 150), preferences: field(agent, 'preferences', 2000) };
   }
+  const application = field(data, 'application', 120, true);
   return {
-    repository, agents,
-    application: field(data, 'application', 120, true),
-    objectives: field(data, 'objectives', 2000, true),
+    repository, agents, application,
+    objectives: field(data, 'objectives', 2000) || `Build an original browser application based on the core workflows of ${application}. Prioritize a small working version and explain its limits.`,
     provider: field(data, 'provider', 100),
     model: field(data, 'model', 150),
     retryLimit: bounded(data, 'retryLimit', 20),

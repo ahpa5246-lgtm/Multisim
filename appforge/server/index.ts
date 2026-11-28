@@ -33,6 +33,9 @@ const githubToken = process.env.APPFORGE_GITHUB_TOKEN?.trim();
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
   geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined);
 
+let automaticBuild = false;
+let automaticBuildError: string | undefined;
+
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -80,10 +83,10 @@ const server = createServer(async (request, response) => {
       const mission = store.getMission();
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey) : selected === 'gemini' && Boolean(geminiKey);
-      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken) });
+      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -94,13 +97,28 @@ const server = createServer(async (request, response) => {
       }
       try {
         const input = await readJson(request);
-        if (isMission) return send(200, engine.saveMission(input));
+        if (automaticBuild) return send(409, { error: 'An automatic build is in progress.' });
+        if (isMission) {
+          const mission = engine.saveMission(input);
+          automaticBuildError = undefined;
+          return send(200, mission);
+        }
         const command = input as { taskId?: unknown; revision?: unknown } | null;
         const taskId = command?.taskId;
         const revision = command?.revision;
         if (typeof taskId !== 'string' ||
             (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
           return send(400, { error: 'Invalid run command.' });
+        }
+        if (request.url === '/api/run/build') {
+          automaticBuild = true;
+          automaticBuildError = undefined;
+          void engine.buildApplication(taskId, revision as number | undefined)
+            .catch((error: unknown) => {
+              automaticBuildError = error instanceof Error ? error.message : 'Automatic build failed.';
+            })
+            .finally(() => { automaticBuild = false; });
+          return send(202, { accepted: true });
         }
         if (request.url === '/api/run/publish') {
           if (revision === undefined) return send(400, { error: 'Publishing requires the current run revision.' });

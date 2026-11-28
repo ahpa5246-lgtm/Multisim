@@ -45,6 +45,8 @@ export type GuildSnapshot = {
   run?: GuildRun;
   providerConfigured?: boolean;
   githubConfigured?: boolean;
+  automaticBuild?: boolean;
+  automaticBuildError?: string;
 };
 
 export type RunStage = Role | 'Escalation';

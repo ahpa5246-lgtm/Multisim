@@ -179,17 +179,37 @@ Draft a commitment or agreement document from the reviewed brief. Return only Ma
     } finally { active = false; }
   }
 
+  async function buildApplication(taskId: string, revision: number | undefined): Promise<GuildRun> {
+    let current = store.getRun();
+    if (current && (current.taskId !== taskId || current.revision !== revision)) {
+      throw new Error('Run changed. Reload before building.');
+    }
+    if (!current) current = await advance(taskId, revision);
+    else if (current.status === 'paused' && current.stage !== 'Escalation') {
+      current = await advance(taskId, revision);
+    }
+    while (current.stage !== 'Escalation' && ['ready', 'approval'].includes(current.status)) {
+      current = current.status === 'approval'
+        ? approve(taskId, current.revision, true)
+        : await advance(taskId, current.revision);
+    }
+    if (current.status === 'reviewed' && !current.applicationArtifact) {
+      return generate(taskId, current.revision, 'application');
+    }
+    return current;
+  }
+
   function saveMission(input: unknown) {
     if (active) throw new Error('Wait for the active operation before changing mission settings.');
     return store.saveMission(input);
   }
 
-  function approve(taskId: string, revision: number): GuildRun {
+  function approve(taskId: string, revision: number, automatic = false): GuildRun {
     const run = store.getRun();
     if (!run || run.taskId !== taskId || run.revision !== revision || run.status !== 'approval') {
       throw new Error('No current plan is awaiting approval.');
     }
-    return save(run, { stage: 'Spark', status: 'ready' }, { kind: 'approved', detail: 'Operator approved the plan.' });
+    return save(run, { stage: 'Spark', status: 'ready' }, { kind: 'approved', detail: automatic ? 'Operator selected automatic plan advancement.' : 'Operator approved the plan.' });
   }
 
   function restart(taskId: string, revision: number): GuildRun {
@@ -202,5 +222,5 @@ Draft a commitment or agreement document from the reviewed brief. Return only Ma
     return next;
   }
 
-  return { advance, approve, interrupt, restart, generate, publish, saveMission };
+  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication };
 }
