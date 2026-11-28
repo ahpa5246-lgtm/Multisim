@@ -102,3 +102,142 @@ summary .status { margin-left: .35rem; }
   .agent { grid-template-columns: 1fr; }
   dl { grid-template-columns: 1fr; }
 }
+
+/* Woven indigo canvas and engraved brass frames. */
+:root {
+  --gold: #f4d28c;
+  --line: #826343;
+  --wood: #302924;
+  --muted: #d2bb9c;
+  background: #17242e;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% 12%, #33434a66, transparent 65%),
+    repeating-linear-gradient(0deg, #0a11162b 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, #8794990d 0 1px, transparent 1px 5px),
+    #17242e;
+}
+.shell { display: block; border: 4px solid #101820; }
+.sidebar {
+  max-width: 78rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem 1.25rem;
+  padding: 1.1rem clamp(.75rem, 3vw, 2rem);
+  border: 0;
+  background: transparent;
+}
+.brand { margin: 0; flex-shrink: 0; }
+.crest {
+  border-radius: 50%;
+  width: 3.3rem;
+  height: 3.3rem;
+  background: radial-gradient(circle, #b5803c, #39281f 65%, #c39350 69%, #352820 74%);
+  color: #ffdc8a;
+  border: 2px double #b99055;
+}
+nav {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: .3rem;
+  gap: .15rem;
+  border: 1px solid #80613d;
+  background: repeating-linear-gradient(0deg, #65492f20 0 1px, transparent 1px 4px), linear-gradient(#46382b,#25201f);
+  box-shadow: 0 6px 14px #070c11aa, inset 0 0 0 2px #171717;
+}
+nav button { padding: .45rem .55rem; }
+.local { margin: 0; padding: 0; }
+main { max-width: 68rem; margin-inline: auto; padding: 1rem clamp(.75rem, 4vw, 3rem) 4rem; }
+header { justify-content: center; margin-bottom: 1.2rem; }
+header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; }
+.guild-banner {
+  height: clamp(9rem, 24vw, 18rem);
+  max-width: 55rem;
+  margin: 0 auto 1.5rem;
+  display: grid;
+  place-items: end center;
+  border: 4px double #d2a871;
+  background: repeating-linear-gradient(0deg,#13171944 0 1px,transparent 1px 4px),
+    linear-gradient(transparent 55%, #101916b5), url('./assets/guild-valley.png') center / cover;
+  image-rendering: pixelated;
+  box-shadow: inset 0 0 0 3px #3b2e2b, 0 7px 18px #081016ab;
+}
+.banner-medallion {
+  color: #ffdd8a;
+  font-size: 1.7rem;
+  padding: .1rem .7rem;
+  background: #30251e;
+  border: 2px solid #b18652;
+  transform: translateY(45%);
+  box-shadow: 3px 4px #111b21;
+}
+.brief { background: linear-gradient(100deg, #3d3027,#24282a); }
+.section-heading {
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #654932 30%, #654932 70%, transparent);
+  padding: .55rem;
+}
+.agents { grid-template-columns: repeat(4, minmax(0,1fr)); align-items: start; gap: .9rem; }
+.trading-card {
+  display: block;
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 3px double #ffe3a1;
+  background: repeating-linear-gradient(0deg, #4f361c18 0 1px, transparent 1px 4px), linear-gradient(#f5d990,#d89748);
+  box-shadow: 4px 5px #0c161e;
+  transition: transform 220ms cubic-bezier(.2,.8,.35,1.3), box-shadow 180ms;
+}
+.trading-card[data-expanded=true], .trading-card:focus-within {
+  z-index: 2;
+  box-shadow: 5px 9px 20px #10151aea;
+}
+.card-face, .card-face:not(:disabled):hover {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: .2rem;
+  background: transparent;
+  border: 0;
+  color: #302016;
+  padding: .85rem .3rem;
+}
+.card-face strong { font: bold clamp(1rem, 2.5vw, 1.5rem) Georgia,serif; }
+.card-face span, .card-face small { line-height: 1.25; }
+.card-face .portrait {
+  grid-template-columns: repeat(10, clamp(.27rem, .6vw, .5rem));
+  grid-auto-rows: clamp(.27rem, .6vw, .5rem);
+  margin-bottom: .35rem;
+  border: 3px double #51412b;
+  background: linear-gradient(#ffe8a7, #b47d4e);
+  box-shadow: 2px 3px #936035;
+}
+.card-details { display: none; background: #252321; color: #f6e5c2; padding: .75rem; border-top: 2px solid #906239; }
+.trading-card[data-expanded=true] .card-details, .trading-card:focus-within:not(:has(.card-face:focus)) .card-details { display: block; }
+.card-label { color: var(--gold); font: .78rem/1.4 ui-monospace,monospace; }
+.role-prompt { font-size: .89rem; max-height: 9rem; overflow: auto; }
+.card-details label { font-size: .87rem; }
+.card-details textarea { background: #151d23; border-color: #9c7d54; }
+.card-details button { font-size: .85rem; }
+.card-details [role=status]:empty { display: none; }
+.card-details [role=status] { margin-top: .5rem; font-size: .85rem; }
+@media (hover: hover) and (pointer: fine) {
+  .trading-card:hover { z-index: 3; transform: translateY(-.3rem) scale(1.035); }
+  .trading-card:hover .card-details { display: block; }
+}
+@media (max-width: 740px) {
+  nav { flex-basis: 100%; order: 2; }
+  .local { margin-inline-start: auto; }
+  .agents { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trading-card { transition: none; }
+  .trading-card:hover { transform: none; }
+}

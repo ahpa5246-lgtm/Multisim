@@ -1,17 +1,10 @@
-import type { GuildRun, Mission, RunEvent, RunStage } from '../src/contracts.ts';
+import { assignments } from '../src/contracts.ts';
+import type { GuildRun, Mission, RunEvent } from '../src/contracts.ts';
 import type { Provider, ProviderResult } from './provider.ts';
 import { initialMission } from './store.ts';
 import type { openStore } from './store.ts';
 
 type Store = ReturnType<typeof openStore>;
-
-const assignments: Record<RunStage, string> = {
-  Scout: 'Assess the task and available audit evidence. List potential open-source candidates and research still needed. Cite only verified evidence supplied in the input.',
-  Blueprint: 'Define a bounded implementation and acceptance plan. Resolve constraints and preserve the working architecture.',
-  Spark: 'Propose implementation changes and tests against the approved plan. If prior feedback exists, address its concrete findings. Label any sample code as a proposal.',
-  Quill: 'Review the proposal independently against acceptance criteria. Use revise for material gaps and give precise feedback. Accept only a coherent proposal. Acceptance cannot verify a software feature.',
-  Escalation: 'Reconsider the approach after retry exhaustion. Give the operator a concrete alternative or explain the remaining blocker.',
-};
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { roles } from './contracts.ts';
+import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import './style.css';
 
@@ -26,7 +26,60 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <section className="panel"><h2>{title}</h2>{children}</section>;
 }
 
-function Command({ data, act }: { data: GuildSnapshot; act: (action: string, taskId: string) => Promise<void> }) {
+const epithets: Record<Role, string> = {
+  Scout: 'The Trailfinder',
+  Blueprint: 'The Cartographer',
+  Spark: 'The Forgekeeper',
+  Quill: 'The Examiner',
+};
+
+function AgentCard({ role, status, preference, save }: {
+  role: Role;
+  status: string;
+  preference: string;
+  save: (role: Role, instruction: string) => Promise<void>;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [draft, setDraft] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const id = `agent-${role.toLowerCase()}`;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage('');
+    try {
+      await save(role, draft ?? preference);
+      setDraft(undefined);
+      setMessage('Instructions saved.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not save instructions.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <article className={`agent trading-card ${role.toLowerCase()}`} data-expanded={expanded}>
+    <button type="button" className="card-face" aria-expanded={expanded} aria-controls={id}
+      onClick={() => setExpanded(value => !value)}>
+      <Portrait role={role} />
+      <strong>{role}</strong>
+      <span>{epithets[role]}</span>
+      <small>{titles[role]} · {status}</small>
+    </button>
+    <div className="card-details" id={id}>
+      <p className="card-label">System prompt · role instructions</p>
+      <p className="role-prompt" tabIndex={0}>{assignments[role]}</p>
+      <form onSubmit={submit}>
+        <label>Custom instructions<textarea maxLength={2000} value={draft ?? preference}
+          onChange={event => { setDraft(event.target.value); setMessage(''); }} placeholder={`Leave a note for ${role}…`} /></label>
+        <button type="submit" disabled={saving || (draft ?? preference) === preference}>{saving ? 'Saving…' : 'Save instructions'}</button>
+        <p role="status">{message}</p>
+      </form>
+    </div>
+  </article>;
+}
+
+function Command({ data, act, save }: { data: GuildSnapshot; act: (action: string, taskId: string) => Promise<void>; save: (mission: Mission) => Promise<Mission> }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const run = data.run;
@@ -45,17 +98,19 @@ function Command({ data, act }: { data: GuildSnapshot; act: (action: string, tas
     finally { setPending(false); }
   }
   return <>
+    <div className="guild-banner" aria-hidden="true"><div className="banner-medallion">✦</div></div>
     <div className="brief">
-      <div><p className="eyebrow">ACTIVE PROJECT</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
+      <div><p className="eyebrow">Active project</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
       <div className="brief-details"><span>Development branch</span><code>{data.inventory.branch}</code><span>Audited revision</span><code>{data.inventory.baseline.slice(0, 7)}</code></div>
     </div>
-    <h2 className="section-heading">Guild members</h2>
-    <div className="agents">{roles.map(role => <article className="agent panel" key={role}>
-      <Portrait role={role} />
-      <div className="agent-info"><h3>{role}</h3><p>{titles[role]}</p></div>
-      <span className="status">{runningRole === role ? run?.status === 'working' ? working[role]
-        : run?.status === 'reviewed' ? 'Success' : 'Waiting' : 'Idle'}</span>
-    </article>)}</div>
+    <h2 className="section-heading">Guild roster</h2>
+    <div className="agents">{roles.map(role => <AgentCard key={role} role={role}
+      status={runningRole === role ? run?.status === 'working' ? working[role]
+        : run?.status === 'reviewed' ? 'Success' : 'Waiting' : 'Idle'}
+      preference={data.mission.agents[role].preferences}
+      save={async (agent, preferences) => {
+        await save({ ...data.mission, agents: { ...data.mission.agents, [agent]: { ...data.mission.agents[agent], preferences } } });
+      }} />)}</div>
     <div className="dashboard-grid">
       <Panel title="Engineering task">
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
@@ -237,14 +292,14 @@ function App() {
         <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}>
           <span aria-hidden="true">{icons[index]}</span>{name}
         </button>)}</nav>
-      <div className="local"><span className={data ? 'online' : ''} />{data ? 'Local API connected' : 'Local API'}</div>
+      <div className="local"><span className={data ? 'online' : ''} />{data ? 'Connected' : 'Connecting'}</div>
     </aside>
     <main id="content">
       <header><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></header>
       {error && <Panel title="Connection unavailable"><p role="alert">{error}</p><button onClick={() => setAttempt(attempt + 1)}>Retry connection</button></Panel>}
       {!data && !error && <p role="status">Loading guild…</p>}
       {data && <>
-        {section === 'Command Center' && <Command data={data} act={act} />}
+        {section === 'Command Center' && <Command data={data} act={act} save={save} />}
         {section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
         {section === 'Blueprints & Reports' && <Reports data={data} />}
         {section === 'Memory Vault' && <Memory />}

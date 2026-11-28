@@ -172,3 +172,9 @@ CI caught Python3.11 rejecting a reused quote inside the new course-UI f-string,
 Hosted mode serves the compiled React app and the existing API from one Node process, binds Render's port, requires a configured HTTPS origin and password, and supports a configurable SQLite data directory. Local loopback development remains available. The public health route reveals only service health.
 
 Verification: `npm --prefix appforge run build` passed and `npm --prefix appforge test` passed seven tests. A hosted-mode HTTP check passed health, password challenge, frontend/API reads, rejection of a foreign origin, and acceptance of the configured origin. No live Render deployment or browser review has yet been performed. Render ephemeral storage needs a persistent disk for durable mission settings and history. OpenAI execution still requires a configured key and model.
+
+## Guild interface redesign — 2026-11-28
+
+The Command Center pairs a woven indigo background and brass navigation with original pixel scenery and four gold trading cards. Cards reveal the shared server role instructions and edit the existing saved agent preferences. The four role prompts now give each agent a distinct voice. Local development and hosted routing use the same frontend.
+
+The Vite build and seven existing Node tests passed. Chromium verified hover, keyboard activation, touch activation, 320px reflow, and saving a custom instruction across a reload and Mission Setup. Desktop screenshots of the hosted build were visually inspected locally. The separate hosted save attempt timed out waiting for its confirmation, while the same browser save flow passed with the local development proxy. Render rollout and live agent responses were not verified.

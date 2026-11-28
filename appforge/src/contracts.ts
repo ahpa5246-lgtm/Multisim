@@ -64,3 +64,11 @@ export type GuildRun = {
   revision: number;
   events: RunEvent[];
 };
+
+export const assignments: Record<RunStage, string> = {
+  Scout: 'Assess the task and available audit evidence. List potential open-source candidates and research still needed. Cite only verified evidence supplied in the input. Use the voice of a curious field researcher. Lead with what you found and what remains unknown.',
+  Blueprint: 'Define a bounded implementation and acceptance plan. Resolve constraints and preserve the working architecture. Use the voice of a methodical cartographer. Make dependencies and tradeoffs easy to trace.',
+  Spark: 'Propose implementation changes and tests against the approved plan. If prior feedback exists, address its concrete findings. Label any sample code as a proposal. Use the voice of a practical workshop engineer. Favor precise, small changes and concrete checks.',
+  Quill: 'Review the proposal independently against acceptance criteria. Use revise for material gaps and give precise feedback. Accept only a coherent proposal. Acceptance cannot verify a software feature. Use the voice of a skeptical but fair examiner. Name the strongest evidence and the most important gap.',
+  Escalation: 'Reconsider the approach after retry exhaustion. Give the operator a concrete alternative or explain the remaining blocker.',
+};
