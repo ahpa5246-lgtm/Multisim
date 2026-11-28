@@ -417,7 +417,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         const evidence = await projectRelease.verify(mission, project);
         try { assertProjectRelease(project, projectRelease.requirements, evidence); }
         catch (error) {
-          const feedback = (error instanceof Error ? error.message : 'Verification failed') + '\n' + JSON.stringify(evidence.checks);
+          const feedback = (error instanceof Error ? error.message : 'Verification failed') + '\n' + JSON.stringify({checks:evidence.checks,execution:evidence.execution}).slice(0,24000);
           run = save(run, {projectVerification: evidence, projectReview: {digest: projectDigest(project), verdict: 'revise', feedback}, status: 'paused'}, {kind:'verification', detail:feedback});
           if (attempt >= mission.retryLimit) return run;
         }

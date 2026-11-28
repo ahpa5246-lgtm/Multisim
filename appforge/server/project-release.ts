@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { assertProjectRelease, validateProject, projectDigest, type Requirement, type ProjectCheck, type ProjectBundle } from './project-bundle.ts';
 import type { Mission } from '../src/contracts.ts';
 
-export type ProjectEvidence = {digest: string; checks: ProjectCheck[]};
+export type ProjectEvidence = {digest: string; checks: ProjectCheck[]; execution?: unknown};
 export type ProjectRelease = {
   requirements: Requirement[];
   verify: (mission: Mission, project: ProjectBundle) => Promise<ProjectEvidence>;
