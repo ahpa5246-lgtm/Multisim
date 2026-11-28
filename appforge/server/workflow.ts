@@ -1,3 +1,4 @@
+import { analyzeRepositories } from './repository-analysis.ts';
 import { runAgentStages, type StageRole } from './agent-stages.ts';
 import type { ProjectRelease } from './project-release.ts';
 import { assertProjectRelease, projectDigest } from './project-bundle.ts';
@@ -342,10 +343,13 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         current = save(current, {agentStages:[...(current.agentStages??[]),record]}, {kind:'completed',detail:role+' / '+record.level+' ['+record.verdict+']',usage:result.usage});
       },
       enrich: role === 'Scout' ? async (level, prior) => {
+        if(level==='Source Analyst'||level==='License Auditor')return analyzeRepositories(current.research,prior.map(p=>p.output).join('\n'));
         if (level !== 'Repository Hunter' && level !== 'Research Validator') return undefined;
         const focus = prior.map(p=>p.output).join('\n').slice(0,6000);
         const focused = {...mission, objectives:mission.objectives+'\n'+focus};
         const results = await Promise.allSettled([discover?.(focused),discoverTarget?.(focused)]);
+        const repo=results[0];
+        if(repo.status==='fulfilled'&&repo.value){const old=current.research;const candidates=[...(repo.value.candidates??[]),...(old?.candidates??[])].filter((c,i,a)=>a.findIndex(x=>x.name===c.name)===i).slice(0,12);current=save(current,{research:{...repo.value,candidates}},{kind:'verification',detail:'Scout collected additional repository candidates.'});}
         return results.map(r=>r.status==='fulfilled'?r.value:undefined).map((v,i)=>i===1&&v&&'references' in v?v.references:v);
       } : undefined,
     });
