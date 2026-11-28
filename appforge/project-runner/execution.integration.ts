@@ -7,3 +7,8 @@ for(const fixture of [{entry:'main.js',content:'console.log(6*7)'},{entry:'main.
   assert.equal(result.exitCode,0,result.stderr);assert.equal(result.stdout.trim(),'42');assert.equal(result.timedOut,false);
  });
 }
+
+test('Python can import sibling project modules inside sandbox',async()=>{
+ const result=await executeProject({version:1,entry:'main.py',files:[{path:'main.py',content:'from helper import answer\nprint(answer)'},{path:'helper.py',content:'answer=42'}]});
+ assert.equal(result.exitCode,0,result.stderr);assert.equal(result.stdout.trim(),'42');
+});

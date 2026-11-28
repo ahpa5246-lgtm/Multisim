@@ -15,7 +15,7 @@ export function selectRuntime(entry:string):Runtime {
 }
 const adapters={
  node:{image:'appforge-node:local',command:['node']},
- python:{image:'appforge-python:local',command:['python3','-I']},
+ python:{image:'appforge-python:local',command:['python3','-E','-s','-B']},
  octave:{image:'appforge-octave:local',command:['/usr/bin/octave-cli','--no-init-file','--no-site-file','--quiet']}
 } as const;
 export function executionArguments(runtime:Runtime,name:string,dir:string,entry:string){
