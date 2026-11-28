@@ -231,3 +231,11 @@ The production build and all seven existing tests passed. Chromium verified desk
 
 - A repository and app name can define a mission without a custom brief. The automatic build button advances the server through agent review and requests a browser artifact.
 - Fourteen tests passed, including a numerical mission using a simulated provider. The production build and diff check passed. Live generation, browser verification of model output, and application publishing remain open.
+
+### Repository discovery for application missions
+
+The existing desktop project in `prototype/` provides a useful integration example: the Tk editor wraps real ngspice behavior and preserves source provenance and test evidence for the pinned Qucs-S-derived catalog. The new Scout discovery step searches GitHub, filters on reported license metadata, reads bounded README excerpts, and passes that candidate evidence to the planning and generation stages. It does not install or execute candidate code.
+
+For an original numerical workbench, [GNU Octave](https://octave.org/about) is the candidate when MATLAB-style scripts matter. Its GPL obligations and language differences require review. [Python Control](https://python-control.readthedocs.io/en/latest/response.html) provides transfer functions and step/Bode analysis for a Python-based workbench. [JupyterLab](https://github.com/jupyterlab/jupyterlab) provides an existing file browser, editor and console for a browser-hosted workbench. A bounded first lesson should enter and save a script, run it, inspect variables, and plot the step response of a known first-order system.
+
+Verification: 15 tests, production build, and diff check passed. The discovery fixture checks the GitHub request and recognized-license filter. Next milestone: pin and run a numerical engine in an isolated runtime and verify the first lesson with a reference response.

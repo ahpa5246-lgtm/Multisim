@@ -1,3 +1,4 @@
+import { githubDiscovery } from './discovery.ts';
 import { githubPublisher } from './publish.ts';
 import { mkdir, readFile } from 'node:fs/promises';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -31,7 +32,7 @@ const apiKey = process.env.OPENAI_API_KEY?.trim();
 const geminiKey = process.env.GEMINI_API_KEY?.trim();
 const githubToken = process.env.APPFORGE_GITHUB_TOKEN?.trim();
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined);
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery());
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;

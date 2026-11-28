@@ -58,6 +58,12 @@ export type RunEvent = {
   detail?: string;
   usage?: { input: number; output: number };
 };
+export type RepositoryResearch = {
+  query: string;
+  issue?: string;
+  candidates: { name: string; url: string; reportedLicense: string; description: string;
+    branch: string; pushedAt: string; stars: number; documentation?: string }[];
+};
 export type GuildRun = {
   taskId: string;
   stage: RunStage;
@@ -65,6 +71,7 @@ export type GuildRun = {
   retries: number;
   revision: number;
   events: RunEvent[];
+  research?: RepositoryResearch;
   applicationArtifact?: { html: string };
   artifact?: { markdown: string; publication?: { branch: string; url: string } };
 };

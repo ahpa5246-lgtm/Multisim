@@ -320,6 +320,17 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
+    {data.run?.research && <Panel title="Open-source repository research">
+      <p>GitHub query: <code>{data.run.research.query}</code></p>
+      {data.run.research.issue && <p>{data.run.research.issue}</p>}
+      {!data.run.research.issue && !data.run.research.candidates.length && <p>No candidates with recognized license metadata were found.</p>}
+      <ul>{data.run.research.candidates.map(candidate => <li key={candidate.name}>
+        <a href={candidate.url}>{candidate.name}</a> · Reported license: {candidate.reportedLicense} · {candidate.stars} stars
+        <p>{candidate.description}</p>
+        {candidate.documentation && <details><summary>README excerpt</summary><pre>{candidate.documentation}</pre></details>}
+      </li>)}</ul>
+      <p>Confirm the license and relevant functionality at a pinned revision before reuse.</p>
+    </Panel>}
     <Panel title="Agreement status"><p>{data.run?.artifact?.publication ? 'Agreement published to GitHub.' : data.run?.artifact?.markdown ? 'Agreement draft ready for review.' : 'No agreement has been generated.'}</p></Panel>
   </div>;
 }
