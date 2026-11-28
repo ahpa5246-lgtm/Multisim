@@ -1,3 +1,15 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+@theme {
+  --color-background: #302924;
+  --color-primary: #f1cb83;
+  --color-primary-foreground: #221a14;
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-marquee-vertical: marquee-vertical var(--duration) infinite linear;
+  @keyframes marquee { to { transform: translateX(calc(-100% - var(--gap))); } }
+  @keyframes marquee-vertical { to { transform: translateY(calc(-100% - var(--gap))); } }
+}
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
@@ -195,7 +207,7 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
   box-shadow: 4px 5px #0c161e;
   transition: transform 220ms cubic-bezier(.2,.8,.35,1.3), box-shadow 180ms;
 }
-.trading-card[data-expanded=true], .trading-card:focus-within {
+.trading-card:focus-within {
   z-index: 2;
   box-shadow: 5px 9px 20px #10151aea;
 }
@@ -219,18 +231,10 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
   background: linear-gradient(#ffe8a7, #b47d4e);
   box-shadow: 2px 3px #936035;
 }
-.card-details { display: none; background: #252321; color: #f6e5c2; padding: .75rem; border-top: 2px solid #906239; }
-.trading-card[data-expanded=true] .card-details, .trading-card:focus-within:not(:has(.card-face:focus)) .card-details { display: block; }
 .card-label { color: var(--gold); font: .78rem/1.4 ui-monospace,monospace; }
 .role-prompt { font-size: .89rem; max-height: 9rem; overflow: auto; }
-.card-details label { font-size: .87rem; }
-.card-details textarea { background: #151d23; border-color: #9c7d54; }
-.card-details button { font-size: .85rem; }
-.card-details [role=status]:empty { display: none; }
-.card-details [role=status] { margin-top: .5rem; font-size: .85rem; }
 @media (hover: hover) and (pointer: fine) {
   .trading-card:hover { z-index: 3; transform: translateY(-.3rem) scale(1.035); }
-  .trading-card:hover .card-details { display: block; }
 }
 @media (max-width: 740px) {
   nav { flex-basis: 100%; order: 2; }
@@ -241,3 +245,56 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
   .trading-card { transition: none; }
   .trading-card:hover { transform: none; }
 }
+
+.guild-banner { position: relative; isolation: isolate; }
+.guild-cubes { position: absolute; inset: 0; overflow: hidden; opacity: .43; mix-blend-mode: screen; mask-image: linear-gradient(#000, transparent 92%); }
+.banner-medallion { z-index: 1; }
+.guild-marquee { --duration: 34s; color: var(--gold); max-width: 54rem; margin: 0 auto 1rem; }
+.guild-marquee > div { min-width: 100%; }
+.guild-marquee span { white-space: nowrap; font: .82rem ui-monospace, monospace; }
+.trading-card:hover { box-shadow: 0 0 24px #e6ad6d88, 4px 5px #0c161e; }
+.agent-dialog {
+  position: fixed; inset: 0; margin: auto; padding: 0; border: 0;
+  max-width: none; max-height: none; width: 100%; height: 100dvh;
+  background: transparent; color: #f6e5c2; overflow: auto; overscroll-behavior: contain;
+}
+.agent-dialog[open] { display: grid; place-items: center; padding: 12px; box-sizing: border-box; }
+.agent-dialog::backdrop { background: #080f17e8; backdrop-filter: blur(5px); animation: backdrop-in 230ms ease-out; }
+body:has(.agent-dialog[open]) { overflow: hidden; }
+.agent-dossier {
+  width: min(100%, 900px); min-height: min(80dvh, 740px); align-self: center;
+  border: 4px double var(--gold); background: #252321;
+  box-shadow: 0 0 55px #e6ad6d57, inset 0 0 0 2px #775538;
+}
+.dossier-header {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; justify-content: flex-start; gap: clamp(1rem, 4vw, 2rem);
+  padding: clamp(1rem, 5vw, 3rem); margin: 0;
+  background: radial-gradient(ellipse at 18% 30%, var(--hair), transparent 65%), #282322;
+  border-bottom: 2px solid #a37a4e;
+}
+.dossier-header h2 { font: bold clamp(2rem, 6vw, 4rem) Georgia, serif; margin: .2rem 0; }
+.dossier-header .portrait { grid-template-columns: repeat(10, clamp(.4rem, 1vw, .8rem)); grid-auto-rows: clamp(.4rem, 1vw, .8rem); }
+.dossier-close { position: absolute; top: .5rem; right: .5rem; z-index: 2; }
+.dossier-content { padding: clamp(1rem, 5vw, 3rem); }
+.dossier-content .role-prompt { max-height: none; }
+.dossier-content textarea { min-height: 6rem; }
+.dossier-content [role=status]:empty { display: none; }
+.guild-action { min-height: 2.75rem; padding-inline: 1.25rem; }
+.dossier-sparks { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
+.dossier-sparks i { position: absolute; bottom: 3%; width: 4px; height: 4px; background: #ffe09a; box-shadow: 0 0 12px #ffaa52; opacity: 0; animation: guild-spark 1.1s ease-out both; }
+@keyframes guild-spark { 25% { opacity: .95; } to { transform: translate(24px,-145px) rotate(120deg); opacity: 0; } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .guild-marquee > div, .agent-dialog::backdrop, .dossier-sparks i { animation: none; }
+  .guild-marquee > div { flex-wrap: wrap; }
+  .guild-marquee > div[aria-hidden] { display: none; }
+  .guild-cubes { display: none; }
+  .guild-action * { transition: none; }
+}
+.guild-ticker { display: flex; align-items: center; gap: .5rem; max-width: 55rem; margin: 0 auto 1rem; }
+.guild-ticker .guild-marquee { flex: 1; min-width: 0; margin: 0; }
+.guild-ticker > button { flex-shrink: 0; font-size: .75rem; }
+.guild-ticker[data-paused=true] .guild-marquee > div,
+.guild-ticker:focus-within .guild-marquee > div { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .guild-ticker > button { display: none; } }

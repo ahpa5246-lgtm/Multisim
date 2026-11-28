@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Marquee } from './components/ui/marquee.tsx';
+import { InteractiveHoverButton } from './components/ui/interactive-hover-button.tsx';
 import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import './style.css';
+
+const BackgroundCubesGrid = lazy(() => import('./components/ui/background-cubes-grid.tsx'));
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
 type Section = typeof sections[number];
@@ -39,7 +44,25 @@ function AgentCard({ role, status, preference, save }: {
   preference: string;
   save: (role: Role, instruction: string) => Promise<void>;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [origin, setOrigin] = useState<DOMRect>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const hover = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reduceMotion = useReducedMotion();
+  useEffect(() => () => clearTimeout(hover.current), []);
+
+  function open() {
+    clearTimeout(hover.current);
+    hover.current = undefined;
+    if (!dialog.current || dialog.current.open || !trigger.current) return;
+    setOrigin(trigger.current.getBoundingClientRect());
+    dialog.current.showModal();
+  }
+
+  function scheduleHover(pointerType: string) {
+    if (pointerType !== 'mouse' || hover.current || dialog.current?.open) return;
+    hover.current = setTimeout(open, 420);
+  }
   const [draft, setDraft] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -58,28 +81,54 @@ function AgentCard({ role, status, preference, save }: {
       setSaving(false);
     }
   }
-  return <article className={`agent trading-card ${role.toLowerCase()}`} data-expanded={expanded}>
-    <button type="button" className="card-face" aria-expanded={expanded} aria-controls={id}
-      onClick={() => setExpanded(value => !value)}>
+  return <article className={`agent trading-card ${role.toLowerCase()}`}>
+    <button ref={trigger} type="button" className="card-face" aria-haspopup="dialog" aria-controls={id}
+      onClick={open} onPointerMove={event => scheduleHover(event.pointerType)}
+      onPointerLeave={() => { clearTimeout(hover.current); hover.current = undefined; }}>
       <Portrait role={role} />
       <strong>{role}</strong>
       <span>{epithets[role]}</span>
       <small>{titles[role]} · {status}</small>
     </button>
-    <div className="card-details" id={id}>
-      <p className="card-label">System prompt · role instructions</p>
-      <p className="role-prompt" tabIndex={0}>{assignments[role]}</p>
-      <form onSubmit={submit}>
-        <label>Custom instructions<textarea maxLength={2000} value={draft ?? preference}
-          onChange={event => { setDraft(event.target.value); setMessage(''); }} placeholder={`Leave a note for ${role}…`} /></label>
-        <button type="submit" disabled={saving || (draft ?? preference) === preference}>{saving ? 'Saving…' : 'Save instructions'}</button>
-        <p role="status">{message}</p>
-      </form>
-    </div>
+    <dialog ref={dialog} id={id} className={`agent-dialog ${role.toLowerCase()}`} aria-label={`${role} agent card`}
+      onClose={() => { setOrigin(undefined); trigger.current?.focus(); }}
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      {origin && <motion.div className="agent-dossier"
+        initial={reduceMotion ? false : {
+          x: origin.x + origin.width / 2 - window.innerWidth / 2,
+          y: origin.y + origin.height / 2 - window.innerHeight / 2,
+          scale: Math.min(.8, origin.width / Math.min(window.innerWidth - 24, 900)),
+          opacity: .65,
+        }}
+        animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 190, damping: 24 }}>
+        <header className="dossier-header">
+          <button type="button" className="dossier-close" onClick={() => dialog.current?.close()} autoFocus aria-label="Close agent card">×</button>
+          <Portrait role={role} />
+          <div><p className="card-label">{titles[role]} · {status}</p><h2>{role}</h2><p>{epithets[role]}</p></div>
+          {!reduceMotion && <div className="dossier-sparks" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, index) => <i key={index} style={{ left: `${8 + index * 7}%`, animationDelay: `${index * 39}ms` }} />)}
+          </div>}
+        </header>
+        <div className="dossier-content">
+          <p className="card-label">System prompt · role instructions</p>
+          <p className="role-prompt">{assignments[role]}</p>
+          <form onSubmit={submit}>
+            <label>Custom instructions<textarea maxLength={2000} value={draft ?? preference}
+              onChange={event => { setDraft(event.target.value); setMessage(''); }} placeholder={`Leave a note for ${role}…`} /></label>
+            <InteractiveHoverButton type="submit" className="guild-action" disabled={saving || (draft ?? preference) === preference}>
+              {saving ? 'Saving…' : 'Save instructions'}
+            </InteractiveHoverButton>
+            <p role="status">{message}</p>
+          </form>
+        </div>
+      </motion.div>}
+    </dialog>
   </article>;
 }
 
 function Command({ data, act, save }: { data: GuildSnapshot; act: (action: string, taskId: string) => Promise<void>; save: (mission: Mission) => Promise<Mission> }) {
+  const [tickerPaused, setTickerPaused] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const run = data.run;
@@ -98,7 +147,18 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
     finally { setPending(false); }
   }
   return <>
-    <div className="guild-banner" aria-hidden="true"><div className="banner-medallion">✦</div></div>
+    <div className="guild-banner" aria-hidden="true">
+      <div className="guild-cubes"><Suspense fallback={null}><BackgroundCubesGrid
+        cellSize={34} idleRipples topColor="#26393e" leftColor="#162a32" rightColor="#3a4443" glowColor="#eeb46e"
+      /></Suspense></div>
+      <div className="banner-medallion">✦</div>
+    </div>
+    <div className="guild-ticker" data-paused={tickerPaused}>
+    <Marquee className="guild-marquee" pauseOnHover repeat={2} aria-label="Guild roles">
+      {roles.map(role => <span key={role}>{role} · {titles[role]}</span>)}
+    </Marquee>
+    <button type="button" onClick={() => setTickerPaused(value => !value)}>{tickerPaused ? 'Resume ticker' : 'Pause ticker'}</button>
+    </div>
     <div className="brief">
       <div><p className="eyebrow">Active project</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
       <div className="brief-details"><span>Development branch</span><code>{data.inventory.branch}</code><span>Audited revision</span><code>{data.inventory.baseline.slice(0, 7)}</code></div>

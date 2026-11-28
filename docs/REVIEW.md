@@ -178,3 +178,9 @@ Verification: `npm --prefix appforge run build` passed and `npm --prefix appforg
 The Command Center pairs a woven indigo background and brass navigation with original pixel scenery and four gold trading cards. Cards reveal the shared server role instructions and edit the existing saved agent preferences. The four role prompts now give each agent a distinct voice. Local development and hosted routing use the same frontend.
 
 The Vite build and seven existing Node tests passed. Chromium verified hover, keyboard activation, touch activation, 320px reflow, and saving a custom instruction across a reload and Mission Setup. Desktop screenshots of the hosted build were visually inspected locally. The separate hosted save attempt timed out waiting for its confirmation, while the same browser save flow passed with the local development proxy. Render rollout and live agent responses were not verified.
+
+## Agent card motion and UI registry integration
+
+Added Tailwind CSS v4 and shadcn registry configuration to the existing Vite/TypeScript app. Adapted the public Aceternity cube demo's isometric renderer for the guild banner and integrated Magic UI's Marquee and Interactive Hover Button. Aceternity's expandable-card registry URL returned HTTP 401. The guild cards use an independently implemented Motion transition and native dialog.
+
+The production build and all seven existing tests passed. Chromium verified desktop hover expansion, saving custom instructions, Escape and focus return, keyboard reopen, and 320-pixel touch layout with reduced motion. The lazy WebGL chunk produces a Vite size warning. The local browser test exercised the no-WebGL fallback. Render rollout was not verified.
