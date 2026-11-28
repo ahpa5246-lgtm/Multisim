@@ -107,6 +107,8 @@ export type GuildRun = {
   toolInventory?: ToolInventory;
   finalReviews?: FinalReview[];
   attemptStart?: number;
+  projectCandidate?: { version: 1; entry: string; files: { path: string; content: string }[] };
+  projectReview?: { digest: string; verdict: 'accept' | 'revise'; feedback: string };
   applicationCandidate?: { html: string; revise?: boolean };
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };
   artifact?: { markdown: string; publication?: { branch: string; url: string } };
