@@ -1,3 +1,5 @@
+import type { ProjectRelease } from './project-release.ts';
+import { assertProjectRelease, projectDigest } from './project-bundle.ts';
 import { generateProject, reviewProject } from './project-agent.ts';
 import { compactEvents, compactInventory, compactReferences, compactResearch } from './local-context.ts';
 import { scoutInventoryInstructions, type PrepareToolInventory } from './inventory.ts';
@@ -14,7 +16,7 @@ type Store = ReturnType<typeof openStore>;
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 
-export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider) {
+export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider, projectRelease?: ProjectRelease) {
   let active = false;
 
   function save(run: GuildRun, updates: Partial<GuildRun>, event: Omit<RunEvent, 'timestamp' | 'stage'>) {
@@ -348,7 +350,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         if (run.projectReview?.verdict === 'accept') return run;
         checkBudget(run, mission);
         const generated = await generateProject(call, mission, research, run.projectCandidate, run.projectReview?.feedback);
-        run = save(run, {projectCandidate: generated.project, projectReview: undefined, status: 'ready'}, {kind: 'artifact', detail: 'Multi-file project generated; execution not verified.', usage: generated.usage});
+        run = save(run, {projectCandidate: generated.project, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'artifact', detail: 'Multi-file project generated; execution not verified.', usage: generated.usage});
         checkBudget(run, mission);
         const review = await reviewProject(call, mission, generated.project, research);
         run = save(run, {projectReview: {digest: review.digest, verdict: review.verdict, feedback: review.feedback}, status: review.verdict === 'accept' ? 'reviewed' : 'paused'}, {kind: review.verdict === 'accept' ? 'completed' : 'failed', detail: review.feedback, usage: review.usage});
@@ -356,6 +358,33 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       }
       return run;
     } finally { active = false; }
+  }
+
+  async function buildAndPublishProject(taskId: string, revision: number | undefined): Promise<GuildRun> {
+    if (!projectRelease) throw new Error('Configure the independent project verifier and GitHub publisher.');
+    let run = await buildProject(taskId, revision);
+    for (let attempt = 0; attempt <= store.getMission().retryLimit; attempt++) {
+      const project = run.projectCandidate;
+      if (!project || run.projectReview?.verdict !== 'accept' || run.projectReview.digest !== projectDigest(project) || run.projectPublication) return run;
+      active = true;
+      try {
+        const mission = store.getMission();
+        const evidence = await projectRelease.verify(mission, project);
+        try { assertProjectRelease(project, projectRelease.requirements, evidence); }
+        catch (error) {
+          const feedback = (error instanceof Error ? error.message : 'Verification failed') + '\n' + JSON.stringify(evidence.checks);
+          run = save(run, {projectVerification: evidence, projectReview: {digest: projectDigest(project), verdict: 'revise', feedback}, status: 'paused'}, {kind:'verification', detail:feedback});
+          if (attempt >= mission.retryLimit) return run;
+        }
+        if (run.projectReview?.verdict === 'accept') {
+          run = save(run, {projectVerification: evidence}, {kind:'verification', detail:'All mandatory independent checks passed.'});
+          const publication = await projectRelease.publish(mission.repository, project, evidence);
+          return save(run, {projectPublication:publication}, {kind:'published',detail:'Verified project published to '+publication.branch});
+        }
+      } finally { active = false; }
+      run = await buildProject(taskId, run.revision);
+    }
+    return run;
   }
 
   function saveMission(input: unknown) {
@@ -381,5 +410,5 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     return next;
   }
 
-  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication, buildAndPublishApplication, buildProject };
+  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication, buildAndPublishApplication, buildProject, buildAndPublishProject };
 }
