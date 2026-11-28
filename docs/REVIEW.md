@@ -245,3 +245,10 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - Scout accepts up to four capability lines in a mission brief and searches them independently. The report links to resolved commits and shows the retrieved README excerpt and repository file listing where available.
 - A local AppForge Scout run reached live GitHub for GNU Octave, Python Control, and JupyterLab. The model response was simulated. See [retrieval evidence](evidence/appforge-discovery/capabilities.json) and [the local report](evidence/appforge-discovery/research-report.png).
 - All 15 tests, the production build, and the diff check passed. No numerical engine was run and MATLAB parity was not tested. Next: run a pinned engine against identical university scripts and compare the raw numeric results and supported errors.
+
+### Numerical coursework acceptance example
+
+- AppForge now asks Blueprint for measurable acceptance cases and Quill to reject unsupported parity claims and inert controls.
+- [Control Studio](../examples/control-studio/index.html) is a manually implemented acceptance example, separate from the generated application pipeline. Chromium exercised the form, plot, CSV export and unstable-system rejection. SciPy 1.17.0 independently verified 101 samples in two cases at absolute tolerance 1e-12. Maximum response errors were 1.11e-16 and 1.67e-16.
+- [Screenshot and CSV evidence](evidence/control-studio/) accompany the example. [MATLAB reference script](../examples/control-studio/reference.m) is provided but was not run in this environment. No MATLAB parity or agent generation is claimed.
+- `npm --prefix appforge test` (15 tests), `npm --prefix appforge run build` and `git diff --check` passed. Next milestone: collect authenticated reference output and connect a sandboxed acceptance runner to AppForge artifacts.
