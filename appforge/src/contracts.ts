@@ -108,6 +108,8 @@ export type GuildRun = {
   finalReviews?: FinalReview[];
   attemptStart?: number;
   projectCandidate?: { version: 1; entry: string; files: { path: string; content: string }[] };
+  projectVerification?: { digest: string; checks: { requirementId: string; passed: boolean; evidence: string }[] };
+  projectPublication?: { branch: string; url: string };
   projectReview?: { digest: string; verdict: 'accept' | 'revise'; feedback: string };
   applicationCandidate?: { html: string; revise?: boolean };
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };
