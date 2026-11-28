@@ -15,7 +15,7 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
   const stage = run?.stage ?? 'Scout';
   const latest = run?.events.findLast(event => event.kind === 'completed' && event.detail);
   const brief = run?.status === 'reviewed'
-    ? run.artifact ? 'Static site generated. Review the source before opening it.' : 'Proposal reviewed. Use Generate website to create a static site.'
+    ? run.artifact?.markdown ? 'Review the agreement draft before publishing.' : 'Proposal reviewed. Use Generate agreement to draft the commitment.'
     : run?.status === 'approval' ? 'Blueprint is ready. Review and approve the plan to continue.'
       : run?.status === 'paused' ? 'Workflow paused. Check the execution log before continuing.'
         : stage === 'Escalation' ? 'Blueprint is reconsidering the implementation approach.' : stageBrief[stage];
@@ -27,11 +27,11 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
   useEffect(() => { setSpeaking(false); }, [narration]);
 
   function download() {
-    if (!run?.artifact) return;
-    const url = URL.createObjectURL(new Blob([run.artifact.html], { type: 'text/html' }));
+    if (!run?.artifact?.markdown) return;
+    const url = URL.createObjectURL(new Blob([run.artifact.markdown], { type: 'text/markdown' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'index.html';
+    link.download = 'multizam.md';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -49,7 +49,7 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
   return <div className="workbench-preview">
     <div className="showcase-marquee">
       <img src={gear} alt="" width="54" height="54" />
-      <div><h3>Prototype gallery</h3><p>Follow the proposal stages and check for a runnable build.</p></div>
+      <div><h3>Agreement workbench</h3><p>Follow the review stages and publish the commitment.</p></div>
     </div>
     <ol className="stage-track" aria-label="Workflow stages">{roles.map(role => {
       const completed = run?.events.some(event => event.stage === role && event.kind === 'completed');
@@ -63,8 +63,12 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
     </div>
     <div className="showcase-build">
       <img src={gear} alt="" width="72" height="72" />
-      <h3>{run?.artifact ? 'Website ready to download' : 'No generated build yet'}</h3>
-      {run?.artifact && <button type="button" onClick={download}>Download index.html</button>}
+      <h3>{run?.artifact?.markdown ? 'Commitment draft' : 'No agreement drafted yet'}</h3>
+      {run?.artifact?.markdown && <>
+        <pre className="preview-update">{run.artifact.markdown}</pre>
+        <button type="button" onClick={download}>Download Markdown</button>
+        {run.artifact.publication && <p><a href={run.artifact.publication.url}>View published agreement on GitHub</a></p>}
+      </>}
     </div>
     {latest?.detail && <details><summary>Latest agent update · {latest.stage}</summary><p className="preview-update">{latest.detail}</p></details>}
   </div>;

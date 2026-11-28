@@ -176,18 +176,22 @@ test('a mission on another GitHub repository receives its own brief and no unrel
   } finally { store.close(); }
 });
 
-test('a reviewed numerical website mission can export a runnable HTML artifact', async () => {
+test('a reviewed mission can draft and publish a commitment agreement', async () => {
   const store = openStore(':memory:', []);
   try {
     store.saveMission({ ...initialMission, repository: 'https://github.com/example/lab',
       application: 'Numerical workbench', objectives: 'Provide matrix multiplication in the browser.',
       provider: 'OpenAI', model: 'fixture-model' });
     const [task] = store.listTasks();
-    const html = '<!doctype html><html><head><title>Lab</title></head><body><button>Multiply</button></body></html>';
+    const markdown = '# Commitment\n\nDeliver documented acceptance criteria.';
     const engine = workflow(store, async request => ({
-      output: request.instructions.includes('Return a complete HTML document') ? html : 'Reviewed plan',
+      output: request.instructions.includes('Return only Markdown') ? markdown : 'Reviewed plan',
       verdict: 'accept',
-    }), 'rules', undefined);
+    }), 'rules', undefined, undefined, async (repository, draft) => {
+      assert.equal(repository, 'https://github.com/example/lab');
+      assert.equal(draft, markdown);
+      return { branch: 'appforge/agreement-fixture', url: 'https://github.com/example/lab/blob/test/agreement.md' };
+    });
     await assert.rejects(async () => engine.generate(task.id, 0), /reviewed/);
     let run = await engine.advance(task.id, undefined);
     run = await engine.advance(task.id, run.revision);
@@ -195,8 +199,11 @@ test('a reviewed numerical website mission can export a runnable HTML artifact',
     run = await engine.advance(task.id, run.revision);
     run = await engine.advance(task.id, run.revision);
     const built = await engine.generate(task.id, run.revision);
-    assert.equal(built.artifact?.html, html);
-    assert.equal(store.getRun()?.artifact?.html, html);
+    assert.equal(built.artifact?.markdown, markdown);
+    assert.equal(store.getRun()?.artifact?.markdown, markdown);
     await assert.rejects(() => engine.generate(task.id, built.revision), /already/);
+    const published = await engine.publish(task.id, built.revision);
+    assert.equal(published.artifact?.publication?.branch, 'appforge/agreement-fixture');
+    await assert.rejects(() => engine.publish(task.id, published.revision), /already/);
   } finally { store.close(); }
 });

@@ -214,3 +214,10 @@ The production build and all seven existing tests passed. Chromium verified desk
 - A reviewed mission can request a standalone HTML artifact from the configured provider and download it. AppForge stores it with that run and does not execute or publish it.
 - The regression test failed before generation existed and now verifies the review gate, artifact persistence, and duplicate prevention with a simulated provider. All 11 tests, the production build, and the diff check passed.
 - Next check: run a real provider on Render and verify the generated website against its acceptance criteria. Repository publishing is separate.
+
+### AppForge commitment agreements
+
+- Reviewed missions now generate Markdown commitment drafts. The operator can preview the draft and explicitly publish it to a new branch derived from the target repository's default branch.
+- Configure a fine-grained `APPFORGE_GITHUB_TOKEN` on the server for the intended repository with Contents read/write. No token is transmitted to the browser.
+- `npm --prefix appforge test` passed 12 tests, including simulated publishing and GitHub request checks. `npm --prefix appforge run build` and `git diff --check` passed. Local Chromium captured the sample draft and publishing control.
+- Next check: deploy and publish one approved agreement with a real model and a token for a test repository.

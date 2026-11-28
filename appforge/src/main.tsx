@@ -230,11 +230,17 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
               void submit('restart', task.id);
             }
           }}>Restart from scratch</button>}
+          {run?.artifact?.markdown && !run.artifact.publication && <>
+            <button type="button" disabled={pending || !data.githubConfigured} onClick={() => {
+              if (window.confirm(`Publish this draft to a new branch in ${data.mission.repository}?`)) void submit('publish', task.id);
+            }}>Publish agreement to GitHub</button>
+            {!data.githubConfigured && <p>Set APPFORGE_GITHUB_TOKEN on the server to enable publishing.</p>}
+          </>}
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
-          {run?.status === 'reviewed' && !run.artifact &&
+          {run?.status === 'reviewed' && !run.artifact?.markdown &&
             <button type="button" disabled={pending || !data.providerConfigured}
-              onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate website'}</button>}
+              onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate agreement'}</button>}
         </>}
         {error && <p role="alert">{error}</p>}
       </Panel>
@@ -306,7 +312,7 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
-    <Panel title="Build evidence"><p>{data.run?.artifact ? 'Static website generated. Browser behavior has not been verified.' : 'No generated artifacts or test results are available.'}</p></Panel>
+    <Panel title="Agreement status"><p>{data.run?.artifact?.publication ? 'Agreement published to GitHub.' : data.run?.artifact?.markdown ? 'Agreement draft ready for review.' : 'No agreement has been generated.'}</p></Panel>
   </div>;
 }
 

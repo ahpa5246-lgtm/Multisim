@@ -44,6 +44,7 @@ export type GuildSnapshot = {
   instructions: string;
   run?: GuildRun;
   providerConfigured?: boolean;
+  githubConfigured?: boolean;
 };
 
 export type RunStage = Role | 'Escalation';
@@ -51,7 +52,7 @@ export type RunStatus = 'ready' | 'working' | 'approval' | 'paused' | 'reviewed'
 export type RunEvent = {
   timestamp: string;
   stage: RunStage;
-  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact';
+  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact' | 'published';
   detail?: string;
   usage?: { input: number; output: number };
 };
@@ -62,7 +63,7 @@ export type GuildRun = {
   retries: number;
   revision: number;
   events: RunEvent[];
-  artifact?: { html: string };
+  artifact?: { markdown: string; publication?: { branch: string; url: string } };
 };
 
 export const assignments: Record<RunStage, string> = {
