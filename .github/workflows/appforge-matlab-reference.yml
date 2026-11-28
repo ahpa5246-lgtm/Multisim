@@ -1,0 +1,64 @@
+name: AppForge MATLAB reference
+on:
+  push:
+    branches: [appforge/experimental-development]
+    paths:
+      - .github/workflows/appforge-matlab-reference.yml
+      - examples/control-studio/**
+      - docs/evidence/control-studio/browser-step.csv
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: matlab-actions/setup-matlab@f9e43010f1ae678f7cfa0542fe2a4f60f7d1ad8d
+        with:
+          release: R2026a
+          products: Control_System_Toolbox
+      - uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5
+        with:
+          command: cd('examples/control-studio'); reference
+      - name: Compare recorded browser samples to actual MATLAB
+        run: |
+          python3 - <<'PY'
+          import csv
+          from math import isfinite
+          from pathlib import Path
+
+          sources = (Path('docs/evidence/control-studio/browser-step.csv'),
+                     Path('examples/control-studio/matlab-reference.csv'))
+          datasets = []
+          for source in sources:
+              with source.open(newline='', encoding='utf-8-sig') as stream:
+                  reader = csv.DictReader(stream)
+                  assert reader.fieldnames == ['time_s', 'response'], source
+                  datasets.append([(float(row['time_s']), float(row['response'])) for row in reader])
+          browser, matlab = datasets
+          assert len(browser) == len(matlab) == 101
+          assert all(isfinite(value) for dataset in datasets for row in dataset for value in row)
+          time_error = max(abs(left[0] - right[0]) for left, right in zip(browser, matlab))
+          response_error = max(abs(left[1] - right[1]) for left, right in zip(browser, matlab))
+          tolerance = 1e-12
+          report = (f'101 Control Studio samples vs MATLAB R2026a\n'
+                    f'Absolute tolerance: {tolerance:g}\n'
+                    f'Maximum time error: {time_error:.17g}\n'
+                    f'Maximum response error: {response_error:.17g}\n')
+          Path('examples/control-studio/comparison.txt').write_text(report)
+          print(report)
+          assert time_error <= tolerance and response_error <= tolerance
+          PY
+      - name: Save comparison evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: control-studio-matlab-reference
+          path: |
+            examples/control-studio/matlab-reference.csv
+            examples/control-studio/matlab-reference.png
+            examples/control-studio/comparison.txt
+            docs/evidence/control-studio/browser-step.csv
+            docs/evidence/control-studio/step-response.png
