@@ -1,3 +1,5 @@
+import { remoteProjectRelease } from './project-release.ts';
+import type { Requirement } from './project-bundle.ts';
 import { githubToolInventory } from './inventory.ts';
 import { publicReferenceDiscovery } from './references.ts';
 import { remoteVerifier } from './verify.ts';
@@ -43,8 +45,12 @@ const release = githubToken && verifierUrl && verifierToken && verifierSuite ? {
   verify: remoteVerifier(verifierUrl, verifierToken, verifierSuite),
   publish: githubPublisher(githubToken, fetch, 'application'),
 } : undefined;
+const projectVerifierUrl = process.env.APPFORGE_PROJECT_VERIFIER_URL?.trim();
+const projectVerifierToken = process.env.APPFORGE_PROJECT_VERIFIER_TOKEN?.trim();
+const projectRequirementsPath = process.env.APPFORGE_PROJECT_REQUIREMENTS_PATH?.trim();
+const projectRelease = githubToken && projectVerifierUrl && projectVerifierToken && projectRequirementsPath ? remoteProjectRelease(projectVerifierUrl, projectVerifierToken, githubToken, JSON.parse(await readFile(projectRequirementsPath, 'utf8')) as Requirement[]) : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel);
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease);
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
@@ -100,7 +106,7 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -124,10 +130,11 @@ const server = createServer(async (request, response) => {
             (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
           return send(400, { error: 'Invalid run command.' });
         }
-        if (request.url === '/api/run/build' || request.url === '/api/run/build-publish' || request.url === '/api/run/build-project') {
+        if (request.url === '/api/run/build' || request.url === '/api/run/build-publish' || request.url === '/api/run/build-project' || request.url === '/api/run/build-project-publish') {
           const publishing = request.url.endsWith('-publish');
-          if (publishing && !release) return send(409, { error: 'Application publishing requires a configured acceptance verifier and GitHub token.' });
-          const build = request.url === '/api/run/build-project' ? engine.buildProject : publishing ? engine.buildAndPublishApplication : engine.buildApplication;
+          if (request.url === '/api/run/build-project-publish' && !projectRelease) return send(409, { error: 'Project publishing requires a configured project verifier and requirements.' });
+          if (request.url === '/api/run/build-publish' && !release) return send(409, { error: 'Application publishing requires a configured acceptance verifier and GitHub token.' });
+          const build = request.url === '/api/run/build-project-publish' ? engine.buildAndPublishProject : request.url === '/api/run/build-project' ? engine.buildProject : publishing ? engine.buildAndPublishApplication : engine.buildApplication;
           automaticBuild = true;
           automaticBuildError = undefined;
           void build(taskId, revision as number | undefined)
