@@ -103,7 +103,7 @@ const server = createServer(async (request, response) => {
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey)
         : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
-      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release) });
+      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
     const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish'].includes(request.url ?? '');

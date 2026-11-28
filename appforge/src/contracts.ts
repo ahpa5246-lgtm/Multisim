@@ -47,6 +47,7 @@ export type GuildSnapshot = {
   githubConfigured?: boolean;
   automaticBuild?: boolean;
   applicationPublishingConfigured?: boolean;
+  projectPublishingConfigured?: boolean;
   automaticBuildError?: string;
 };
 

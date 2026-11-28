@@ -220,14 +220,28 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
         {!task && <p>Add a repository, application name, and brief in Mission Setup.</p>}
         {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
-          {!run?.applicationArtifact && run?.stage !== 'Escalation' && run?.status !== 'working' &&
+          {!run?.projectCandidate && !run?.applicationArtifact && run?.stage !== 'Escalation' && run?.status !== 'working' &&
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('build', task.id)}>Build application automatically</button>}
-          {data.applicationPublishingConfigured && !run?.applicationArtifact?.publication &&
+          {!run?.projectCandidate && data.applicationPublishingConfigured && !run?.applicationArtifact?.publication &&
             run?.stage !== 'Escalation' && run?.status !== 'working' &&
             <button type="button" disabled={pending || data.automaticBuild ||
               (!run?.applicationArtifact && !data.providerConfigured)}
               onClick={() => void submit('build-publish', task.id)}>Build, verify, and publish to GitHub</button>}
+          {!run?.applicationArtifact && !run?.applicationCandidate && run?.stage !== 'Escalation' && !run?.projectPublication && <>
+            <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured} onClick={() => void submit('build-project', task.id)}>Build multi-file project</button>
+            <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured || !data.projectPublishingConfigured} onClick={() => void submit('build-project-publish', task.id)}>Verify and publish multi-file project</button>
+            {!data.projectPublishingConfigured && <p className="subtle">Independent project verifier is not configured. Publication is disabled.</p>}
+          </>}
+          {run?.projectCandidate && <details open><summary>Project files ({run.projectCandidate.files.length})</summary>
+            <p>Entry: <code>{run.projectCandidate.entry}</code></p>
+            <button type="button" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify(run.projectCandidate, null, 2)], {type:'application/json'})); const a = document.createElement('a'); a.href=url; a.download='appforge-project.json'; a.click(); window.setTimeout(()=>URL.revokeObjectURL(url),1000); }}>Export project manifest</button>
+            {run.projectCandidate.files.map(file => <details key={file.path}><summary>{file.path}</summary><pre>{file.content}</pre></details>)}
+            <p>{run.projectReview?.verdict === 'accept' ? 'Source review accepted; not proof of execution.' : 'Source review pending or rejected.'}</p>
+            {run.projectReview && <p>{run.projectReview.feedback}</p>}
+            {run.projectVerification?.checks.map(check => <p key={check.requirementId}>{check.requirementId}: {check.passed ? 'Passed' : 'Failed'} — {check.evidence}</p>)}
+            {run.projectPublication && <a href={run.projectPublication.url}>Published verified project</a>}
+          </details>}
           {data.automaticBuild && <p role="status">Automatic build in progress. Follow the execution log for progress.</p>}
           {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
           {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
