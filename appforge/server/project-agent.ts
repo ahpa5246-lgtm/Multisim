@@ -3,6 +3,14 @@ import { validateProject, projectDigest, type ProjectBundle } from './project-bu
 import type { Provider, ProviderResult } from './provider.ts';
 import type { Mission, SparkCheckpoint } from '../src/contracts.ts';
 
+const stringSchema={type:'string'};
+const objectSchema=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+const schemas={
+ architecture:objectSchema({architecture:stringSchema}),
+ planning:objectSchema({entry:stringSchema,files:{type:'array',items:objectSchema({path:stringSchema,purpose:stringSchema,action:{type:'string',enum:['write','keep']}})}}),
+ implementation:objectSchema({content:stringSchema}),
+ integration:objectSchema({fixes:{type:'array',items:stringSchema},feedback:stringSchema}),
+};
 type Hooks = {checkpoint?:SparkCheckpoint; beforeCall?:()=>void; record?:(checkpoint:SparkCheckpoint,result:ProviderResult,detail:string)=>void};
 const parse = (result:ProviderResult):unknown => {
   if(result.verdict!=='accept') throw new Error('Agent blocked: '+result.output.slice(0,1000));
@@ -17,7 +25,7 @@ export async function generateProject(call:Provider,mission:Mission,research:unk
     let last:unknown;
     for(let retry=0;retry<3;retry++){
       hooks.beforeCall?.();
-      const result=await call({model:mission.agents.Spark.model||mission.model,instructions:engineeringInstructions('Spark',instructions),data:JSON.stringify({data,retryFeedback:retry?String(last).slice(0,1000):undefined}),localMaxTokens:limit});
+      const result=await call({model:mission.agents.Spark.model||mission.model,instructions:engineeringInstructions('Spark',instructions+'\nThe response schema is authoritative: put the requested object directly in output, not prose, Markdown, or a JSON-encoded string. Verdict accept means this work package only, not the complete application.'),data:JSON.stringify({data,retryFeedback:retry?String(last).slice(0,1000):undefined}),localMaxTokens:limit,outputSchema:schemas[state.phase as keyof typeof schemas]});
       if(result.usage){input+=result.usage.input;output+=result.usage.output;}else known=false;
       try{state=apply(parse(result));}catch(error){last=error;hooks.record?.(structuredClone(state),result,detail+' — rejected: '+String(error).slice(0,300));continue;}
       hooks.record?.(structuredClone(state),result,detail);

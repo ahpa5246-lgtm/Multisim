@@ -248,8 +248,8 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
           {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
-            <button disabled={pending || data.automaticBuild || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
-              {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : !run || (run.stage === 'Scout' && !run.events.length) ? 'Start Scout' : 'Run next stage'}
+            <button disabled={pending || data.automaticBuild || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.sparkCheckpoint || run?.projectCandidate || run?.agentStages?.length ? 'build-project' : run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
+              {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : !run || (run.stage === 'Scout' && !run.events.length) ? 'Start Scout' : run?.sparkCheckpoint || run?.projectCandidate || run?.agentStages?.length ? 'Resume multi-file project' : 'Run next stage'}
             </button>}
           {run && run.status !== 'working' && <button type="button" disabled={pending || data.automaticBuild} onClick={() => {
             if (window.confirm('Restart at Scout and clear this run’s results and logs? Mission settings are kept.')) {

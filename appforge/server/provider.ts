@@ -15,13 +15,14 @@ export type Provider = (request: {
   image?: ReferenceImageInput;
   localMaxTokens?: number;
   localFormat?: 'scout-inventory';
+  outputSchema?: Record<string,unknown>;
 }) => Promise<ProviderResult>;
 
 const inventorySchema = {type:'object',properties:{summary:{type:'string'},tools:{type:'array',items:{type:'object',properties:{name:{type:'string'},workflow:{type:'string'},repository:{type:['string','null']},path:{type:['string','null']}},required:['name','workflow','repository','path'],additionalProperties:false}}},required:['summary','tools'],additionalProperties:false};
-function stageSchema(inventory:boolean){return {type:'object',properties:{output:inventory?inventorySchema:{type:'string'},verdict:{type:'string',enum:['accept','revise']}},required:['output','verdict'],additionalProperties:false};}
+function stageSchema(inventory:boolean,outputSchema?:Record<string,unknown>){return {type:'object',properties:{output:outputSchema??(inventory?inventorySchema:{type:'string'}),verdict:{type:'string',enum:['accept','revise']}},required:['output','verdict'],additionalProperties:false};}
 
 export function openAIProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image, localMaxTokens, localFormat }) => {
+  return async ({ model, instructions, data, image, localMaxTokens, localFormat, outputSchema }) => {
     let response: Response;
     try {
       response = await send('https://api.openai.com/v1/responses', {
@@ -36,7 +37,7 @@ export function openAIProvider(key: string, send: typeof fetch = fetch): Provide
           ] }] : data, store: false, max_output_tokens: localMaxTokens ? Math.min(16000, Math.max(2500, localMaxTokens)) : 2500,
           text: { format: {
             type: 'json_schema', name: 'engineering_stage', strict: true,
-            schema: stageSchema(localFormat==='scout-inventory'),
+            schema: stageSchema(localFormat==='scout-inventory',outputSchema),
           } },
         }),
       });
@@ -71,7 +72,7 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
 }
 
 export function geminiProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image, localMaxTokens, localFormat }) => {
+  return async ({ model, instructions, data, image, localMaxTokens, localFormat, outputSchema }) => {
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
@@ -92,7 +93,7 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
           generationConfig: {
             maxOutputTokens: localMaxTokens ? Math.min(16000, Math.max(4096, localMaxTokens)) : 4096,
             responseMimeType: 'application/json',
-            responseJsonSchema: stageSchema(localFormat==='scout-inventory'),
+            responseJsonSchema: stageSchema(localFormat==='scout-inventory',outputSchema),
           },
         }),
       });
@@ -146,9 +147,9 @@ export function localModelProvider(endpoint: string, send: typeof fetch = fetch)
     throw new Error('APPFORGE_LOCAL_MODEL_URL must be an HTTP loopback origin with an explicit port.');
   }
   const url = new URL('/v1/chat/completions', origin);
-  return async ({ model, instructions, data, localMaxTokens, localFormat }) => {
+  return async ({ model, instructions, data, localMaxTokens, localFormat, outputSchema }) => {
     const inventory = localFormat === 'scout-inventory';
-    const outputSchema = inventory ? {
+    const localSchema = outputSchema ?? (inventory ? {
       type: 'object',
       properties: { summary: { type: 'string' }, tools: {
         type: 'array', maxItems: 6, items: {
@@ -159,7 +160,7 @@ export function localModelProvider(endpoint: string, send: typeof fetch = fetch)
           required: ['name', 'workflow', 'repository', 'path'],
         },
       } }, required: ['summary', 'tools'], additionalProperties: false,
-    } : { type: 'string' };
+    } : { type: 'string' });
     let response: Response;
     try {
       response = await send(url, {
@@ -170,7 +171,7 @@ export function localModelProvider(endpoint: string, send: typeof fetch = fetch)
           messages: [{ role: 'system', content: instructions }, { role: 'user', content: data }],
           response_format: { type: 'json_schema', schema: {
             type: 'object',
-            properties: { output: outputSchema, verdict: { type: 'string', enum: ['accept', 'revise'] } },
+            properties: { output: localSchema, verdict: { type: 'string', enum: ['accept', 'revise'] } },
             required: ['output', 'verdict'], additionalProperties: false,
           } },
         }),
