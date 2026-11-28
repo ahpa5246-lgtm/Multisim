@@ -3,4 +3,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 COPY desktop-runner.py /opt/desktop-runner.py
 USER 65532:65532
 ENV HOME=/tmp
-ENTRYPOINT ["xvfb-run","-a","-s","-screen 0 1280x800x24 -nolisten tcp","python3","/opt/desktop-runner.py"]
+ENTRYPOINT ["python3","-u","/opt/desktop-runner.py"]

@@ -1,11 +1,22 @@
-import json, subprocess, os, time, hashlib, tempfile, shutil
+import json, subprocess, os, time, hashlib, tempfile, shutil, sys
 from pathlib import Path
 suite=json.loads(Path('/suite/suite.json').read_text())
 def cmd(*args):
     return subprocess.check_output(args, stderr=subprocess.DEVNULL, timeout=3)
-wm=subprocess.Popen(['openbox'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+os.environ['DISPLAY']=':99'
+# Avoid xvfb-run's unbounded display-number retries on a read-only root.
+xvfb=subprocess.Popen(['Xvfb',':99','-screen','0','1280x800x24','-nolisten','tcp','-ac','-noreset'],stdout=sys.stderr,stderr=sys.stderr)
+wm=None
 checks=[]
 try:
+    for attempt in range(30):
+        if xvfb.poll() is not None: raise RuntimeError('Xvfb startup failed')
+        try:
+            cmd('xdotool','getdisplaygeometry')
+            break
+        except subprocess.SubprocessError: time.sleep(.1)
+    else: raise RuntimeError('Xvfb readiness timeout')
+    wm=subprocess.Popen(['openbox'],stdout=sys.stderr,stderr=sys.stderr)
     time.sleep(.5)
     for case in suite['cases']:
         data=tempfile.mkdtemp(dir='/tmp')
@@ -41,5 +52,11 @@ try:
             shutil.rmtree(data,ignore_errors=True)
         checks.append({'requirementId':case['requirementId'],'passed':passed,'evidence':json.dumps({'observations':observations,'screenshotSha256':screenshot})})
 finally:
-    wm.terminate()
+    if wm is not None:
+        wm.terminate()
+        try: wm.wait(timeout=2)
+        except subprocess.TimeoutExpired: wm.kill(); wm.wait(timeout=2)
+    xvfb.terminate()
+    try: xvfb.wait(timeout=2)
+    except subprocess.TimeoutExpired: xvfb.kill(); xvfb.wait(timeout=2)
 print(json.dumps(checks))
