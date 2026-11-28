@@ -17,7 +17,7 @@ export function remoteProjectRelease(endpoint: string, verifierToken: string, gi
     requirements: baseline,
     async verify(mission, input) {
       const project = validateProject(input);
-      const response = await send(url, {method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),headers:{Authorization:'Bearer '+verifierToken,'Content-Type':'application/json'},body:JSON.stringify({project,digest:projectDigest(project),requirements:baseline,application:mission.application,objectives:mission.objectives})});
+      const response = await send(url, {method:'POST',redirect:'error',signal:AbortSignal.timeout(180000),headers:{Authorization:'Bearer '+verifierToken,'Content-Type':'application/json'},body:JSON.stringify({project,digest:projectDigest(project),requirements:baseline,application:mission.application,objectives:mission.objectives})});
       if (!response.ok) throw new Error('Project verifier HTTP '+response.status);
       const evidence = await response.json() as ProjectEvidence;
       if (!evidence || evidence.digest !== projectDigest(project) || !Array.isArray(evidence.checks) || evidence.checks.length > baseline.length || evidence.checks.some(c=>!c || typeof c.requirementId!=='string' || typeof c.passed!=='boolean' || typeof c.evidence!=='string' || c.evidence.length>16000)) throw new Error('Invalid project verification evidence.');

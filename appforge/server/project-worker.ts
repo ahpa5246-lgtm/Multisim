@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {validateProject,projectDigest} from './project-bundle.ts';
 import {executeProject} from './execution-engine.ts';
+import {buildWebProject} from './web-build.ts';
 import {verifyBrowserProject,type BrowserCase} from './browser-engine.ts';
 import {readFile} from 'node:fs/promises';
 import {evaluateExecution,type AcceptanceCase} from './acceptance-suite.ts';
@@ -26,7 +27,15 @@ const server=createServer(async(req,res)=>{
     const digest=projectDigest(project);
     if(body.digest!==digest) return send(400,{error:'Digest mismatch'});
     if(project.entry.endsWith('.html')){
-      const checks=await verifyBrowserProject(project,suite&&suite.application===body.application?suite.browserCases??[]:[]);
+      const cases=suite&&suite.application===body.application?suite.browserCases??[]:[];
+      if(project.files.some(f=>f.path==='package.json')){
+        try{
+          const built=await buildWebProject(project);
+          const checks=await verifyBrowserProject(built.artifact,cases);
+          return send(200,{digest,checks,execution:{build:'passed',artifactDigest:built.artifactDigest}});
+        }catch(error){return send(200,{digest,checks:[],execution:{build:'failed',error:String(error).slice(0,12000)}});}
+      }
+      const checks=await verifyBrowserProject(project,cases);
       return send(200,{digest,checks});
     }
     const result=await executeProject(project);

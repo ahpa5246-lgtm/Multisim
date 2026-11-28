@@ -31,3 +31,6 @@ jobs:
       - run: docker build -f project-runner/browser.Dockerfile -t appforge-browser:local project-runner
       - name: Execute browser interaction and negative control
         run: node --test project-runner/browser.integration.ts
+      - run: docker build -f project-runner/web-build.Dockerfile -t appforge-web-build:local project-runner
+      - name: Build and interact with React fixture
+        run: node --test project-runner/web-build.integration.ts

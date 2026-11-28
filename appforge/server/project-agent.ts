@@ -11,7 +11,7 @@ const parse = (result:ProviderResult):unknown => {
 export async function generateProject(call:Provider,mission:Mission,research:unknown,previous?:ProjectBundle,feedback?:string,hooks:Hooks={}):Promise<{project:ProjectBundle;usage:ProviderResult['usage']}> {
   let state:SparkCheckpoint=structuredClone(hooks.checkpoint??{phase:'architecture',files:[],integrationRound:0});
   let input=0,output=0,known=true;
-  const context={application:mission.application,objectives:mission.objectives,restrictions:mission.restrictions,research,feedback};
+  const context={application:mission.application,objectives:mission.objectives,restrictions:mission.restrictions,research,feedback,installedRuntimes:{script:['node','python','octave'],web:{entry:'index.html',build:'Vite',dependencies:{vite:'7.3.8',react:'19.2.0','react-dom':'19.2.0',typescript:'5.9.3'}},limitations:'Only provisioned runtimes and exact approved package versions can be verified. Report missing infrastructure; do not silently reduce scope.'}};
   const prior=new Map(previous?.files.map(f=>[f.path,f.content])??[]);
   async function step(instructions:string,data:unknown,detail:string,apply:(value:unknown)=>SparkCheckpoint,limit=4096){
     let last:unknown;
