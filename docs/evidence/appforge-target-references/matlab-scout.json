@@ -1,0 +1,78 @@
+{
+  "execution": "Local AppForge. Live search endpoints and retrieved image. Simulated model provider.",
+  "references": {
+    "queries": [
+      "MATLAB official documentation product features",
+      "\"MATLAB\" desktop interface user guide editor workspace",
+      "MATLAB screenshot"
+    ],
+    "images": [
+      {
+        "title": "MATLAB-Select Function.png",
+        "url": "https://commons.wikimedia.org/wiki/File:MATLAB-Select_Function.png",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ea/MATLAB-Select_Function.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "license": "CC BY-SA 4.0"
+      },
+      {
+        "title": "Base Worksapce01.png",
+        "url": "https://commons.wikimedia.org/wiki/File:Base_Worksapce01.png",
+        "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Base_Worksapce01.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "license": "CC BY-SA 4.0"
+      }
+    ],
+    "visualSource": "https://commons.wikimedia.org/wiki/File:MATLAB-Select_Function.png",
+    "issues": [],
+    "sources": [
+      {
+        "url": "https://www.mathworks.com/products/matlab.html",
+        "title": "MATLAB - MathWorks"
+      },
+      {
+        "url": "https://www.mathworks.com/products/matlab-online.html",
+        "title": "MATLAB Online - MATLAB & Simulink - MathWorks"
+      },
+      {
+        "url": "https://matlab.mathworks.com/",
+        "title": "MATLAB Login | MATLAB & Simulink"
+      },
+      {
+        "url": "https://en.wikipedia.org/wiki/MATLAB",
+        "title": "MATLAB - Wikipedia"
+      },
+      {
+        "url": "https://in.mathworks.com/help/compiler/install-the-matlab-runtime.html",
+        "title": "Download and Install MATLAB Runtime - MATLAB & Simulink - MathWorks"
+      },
+      {
+        "url": "https://jp.mathworks.com/products/matlab.html",
+        "title": "MATLAB 製品情報 - MathWorks"
+      }
+    ]
+  },
+  "repositories": [
+    {
+      "name": "gnu-octave/octave",
+      "url": "https://github.com/gnu-octave/octave",
+      "revision": "e305940edbbfc370b2dce0284f35ca37056caecd"
+    },
+    {
+      "name": "jupyterlab/jupyterlab",
+      "url": "https://github.com/jupyterlab/jupyterlab",
+      "revision": "d78ea747f17e95e237bfc8eb06590752098458d7"
+    },
+    {
+      "name": "NexMirror/Octave",
+      "url": "https://github.com/NexMirror/Octave",
+      "revision": "eda9e9f0f053da5a05b11a897f6f8043b70ae9c8"
+    },
+    {
+      "name": "shinh/elvm",
+      "url": "https://github.com/shinh/elvm",
+      "revision": "020d1d8cfead001e9866947d7072021ad22886da"
+    }
+  ],
+  "receivedBy": [
+    "Scout",
+    "Blueprint"
+  ]
+}

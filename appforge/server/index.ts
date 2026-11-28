@@ -1,3 +1,4 @@
+import { publicReferenceDiscovery } from './references.ts';
 import { remoteVerifier } from './verify.ts';
 import { githubDiscovery } from './discovery.ts';
 import { githubPublisher } from './publish.ts';
@@ -40,7 +41,7 @@ const release = githubToken && verifierUrl && verifierToken && verifierSuite ? {
   publish: githubPublisher(githubToken, fetch, 'application'),
 } : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release);
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery());
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;

@@ -326,6 +326,22 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
+    {data.run?.targetReferences && <Panel title="Published target references">
+      <p>Search queries: {data.run.targetReferences.queries.join(' · ')}</p>
+      {data.run.targetReferences.issues.map(issue => <p key={issue}>{issue}</p>)}
+      <h3>Documentation and specifications</h3>
+      {!data.run.targetReferences.sources.length && <p>No web references were retrieved.</p>}
+      <ul>{data.run.targetReferences.sources.map(source => <li key={source.url}>
+        <a href={source.url}>{source.title}</a><p>{source.excerpt}</p>
+      </li>)}</ul>
+      <h3>Published images</h3>
+      {!data.run.targetReferences.images.length && <p>No image references were retrieved.</p>}
+      <ul>{data.run.targetReferences.images.map(source => <li key={source.url}>
+        <a href={source.url}>{source.title}</a> · {source.license ?? 'License unconfirmed'}
+        {source.url === data.run?.targetReferences?.visualSource && ' · Sent to Scout as visual input'}
+      </li>)}</ul>
+      <p>Check the source and release before relying on it. Publication alone does not grant permission to reuse images.</p>
+    </Panel>}
     {data.run?.research && <Panel title="Open-source repository research">
       <p>GitHub query: <code>{data.run.research.query}</code></p>
       {data.run.research.issue && <p>{data.run.research.issue}</p>}

@@ -265,3 +265,9 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - Below 70%, the engine discards the active attempt's output and research and starts from Scout with corrections, preserving the audit log and cumulative token usage. The configured retry limit bounds rebuilds. GitHub publication also requires every check to pass and Aegis to accept.
 - `npm --prefix appforge test` passed 17 tests including a 50% to 100% fixture rebuild. The production build and diff check passed.
 - [MATLAB R2026a CI](https://github.com/ahpa5246-lgtm/Multisim/actions/runs/46176605001) compared 101 recorded samples from the manually built Control Studio example. Maximum time error was zero and maximum response error was 5.5511151231257827e-16, within 1e-12. The check did not compare pixels or an agent-generated build.
+
+### Public reference research for Scout
+
+- Scout now gathers public documentation leads and visual references by application name alongside GitHub discovery. It can send a bounded Wikimedia image to the configured model, persists only reference metadata, and forwards the report to planning, generation, and final review.
+- [Local MATLAB trial](evidence/appforge-target-references/matlab-scout.json): live endpoints returned six web links, two image references, and four repository candidates. A fixture model received the fetched image in Scout and the persisted report in Blueprint. Chromium checked the Reports UI and [captured it](evidence/appforge-target-references/references-panel.png).
+- The server tests, production build and diff check passed. The trial did not generate a MATLAB-like application with a live provider or compare an interface to MATLAB R2026a. Next check: run the deployed workflow with a vision-capable provider and verify a generated workbench against a versioned acceptance suite.

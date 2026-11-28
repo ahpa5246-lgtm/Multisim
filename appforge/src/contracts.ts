@@ -65,6 +65,13 @@ export type RepositoryResearch = {
   candidates: { name: string; url: string; reportedLicense: string; description: string;
     branch: string; pushedAt: string; stars: number; documentation?: string; revision?: string; rootEntries?: string[] }[];
 };
+export type TargetReferences = {
+  queries: string[];
+  sources: { title: string; url: string; excerpt: string }[];
+  images: { title: string; url: string; imageUrl: string; license?: string }[];
+  visualSource?: string;
+  issues: string[];
+};
 export type ApplicationVerification = {
   digest: string;
   suite: string;
@@ -86,6 +93,7 @@ export type GuildRun = {
   revision: number;
   events: RunEvent[];
   research?: RepositoryResearch;
+  targetReferences?: TargetReferences;
   finalReviews?: FinalReview[];
   attemptStart?: number;
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };
@@ -93,7 +101,7 @@ export type GuildRun = {
 };
 
 export const assignments: Record<RunStage, string> = {
-  Scout: 'Assess the task and available audit evidence. List potential open-source candidates and research still needed. Cite only verified evidence supplied in the input. Use the voice of a curious field researcher. Lead with what you found and what remains unknown.',
+  Scout: 'Assess the target workflows using public documentation, visual references and repository evidence. Identify the version if documented and distinguish observed controls from inferred behavior. Do not treat public images as permission to copy the interface or artwork. List potential open-source candidates and research still needed. Cite only verified evidence supplied in the input. Use the voice of a curious field researcher. Lead with what you found and what remains unknown.',
   Blueprint: 'Define a bounded implementation and acceptance plan. For each core workflow specify inputs, expected outputs, an independent reference where available, and measurable pass criteria. Identify unsupported features explicitly. Resolve constraints and preserve the working architecture. Use the voice of a methodical cartographer. Make dependencies and tradeoffs easy to trace.',
   Spark: 'Propose implementation changes and tests against the approved plan. If prior feedback exists, address its concrete findings. Label any sample code as a proposal. Use the voice of a practical workshop engineer. Favor precise, small changes and concrete checks.',
   Quill: 'Review the proposal independently against acceptance criteria. Reject claims of parity without comparative evidence, and reject cosmetic substitutes for working tools. Use revise for material gaps and give precise feedback. Accept only a coherent proposal. Acceptance cannot verify a software feature. Use the voice of a skeptical but fair examiner. Name the strongest evidence and the most important gap.',

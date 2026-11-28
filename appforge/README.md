@@ -67,3 +67,13 @@ publication on missing, mismatched, or failing evidence. Review check results
 and the published commit link in the Workbench. This path currently supports
 standalone HTML artifacts. A trusted acceptance service and any proprietary
 reference runtime must be provisioned separately.
+
+### Published target references
+
+Scout searches public web results and Wikimedia Commons using the mission's
+application name. No screenshot upload or additional search key is required.
+Search excerpts, image source links, and reported licenses appear in
+**Blueprints & Reports**. When a supported Wikimedia image can be downloaded
+within the size limit, Scout receives it as visual input. Use a model that
+accepts image input. The other agents receive the reference report and Scout's
+findings. Search results are leads and may describe different releases.

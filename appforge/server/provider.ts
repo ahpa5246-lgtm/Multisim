@@ -6,14 +6,17 @@ export type ProviderResult = {
   usage?: RunEvent['usage'];
 };
 
+export type ReferenceImageInput = { mime: string; base64: string };
+
 export type Provider = (request: {
   model: string;
   instructions: string;
   data: string;
+  image?: ReferenceImageInput;
 }) => Promise<ProviderResult>;
 
 export function openAIProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data }) => {
+  return async ({ model, instructions, data, image }) => {
     let response: Response;
     try {
       response = await send('https://api.openai.com/v1/responses', {
@@ -22,7 +25,10 @@ export function openAIProvider(key: string, send: typeof fetch = fetch): Provide
         signal: AbortSignal.timeout(90_000),
         redirect: 'error',
         body: JSON.stringify({
-          model, instructions, input: data, store: false, max_output_tokens: 2500,
+          model, instructions, input: image ? [{ role: 'user', content: [
+            { type: 'input_text', text: data },
+            { type: 'input_image', image_url: `data:${image.mime};base64,${image.base64}`, detail: 'low' },
+          ] }] : data, store: false, max_output_tokens: 2500,
           text: { format: {
             type: 'json_schema', name: 'engineering_stage', strict: true,
             schema: {
@@ -63,7 +69,7 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
 }
 
 export function geminiProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data }) => {
+  return async ({ model, instructions, data, image }) => {
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
@@ -78,7 +84,9 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
         redirect: 'error',
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: instructions }] },
-          contents: [{ role: 'user', parts: [{ text: data }] }],
+          contents: [{ role: 'user', parts: [{ text: data },
+            ...(image ? [{ inlineData: { mimeType: image.mime, data: image.base64 } }] : []),
+          ] }],
           generationConfig: {
             maxOutputTokens: 4096,
             responseMimeType: 'application/json',
