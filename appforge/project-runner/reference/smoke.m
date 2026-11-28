@@ -1,0 +1,10 @@
+pkg load control;
+pkg load signal;
+A=[1,2;3,4]; b=[2;1];
+assert(isequal(A*b,[4;10]));
+assert(norm(A*(A\b)-b)<1e-10);
+t=(0:0.1:5)'; [y,tt]=step(tf(1,[1,1]),t);
+assert(max(abs(y(:)-(1-exp(-tt(:)))))<1e-8);
+z=fft(sin(2*pi*(0:7)/8));
+assert(abs(abs(z(2))-4)<1e-10);
+disp('Numerical smoke checks passed.');

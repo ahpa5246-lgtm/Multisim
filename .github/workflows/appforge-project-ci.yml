@@ -1,0 +1,26 @@
+name: AppForge project CI
+on:
+  push:
+    branches: [appforge/experimental-development]
+    paths: ['appforge/**', '.github/workflows/appforge-project-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  appforge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: appforge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: docker build -t appforge-octave:local project-runner
+      - name: Execute trusted numerical reference
+        run: docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=768m --pids-limit=64 --tmpfs /tmp:rw,nosuid,nodev,size=128m -v "$PWD/project-runner/reference:/work:ro" appforge-octave:local /work/smoke.m
