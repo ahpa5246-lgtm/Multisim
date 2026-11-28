@@ -175,3 +175,28 @@ test('a mission on another GitHub repository receives its own brief and no unrel
     assert.notEqual(store.listTasks()[0].id, task.id);
   } finally { store.close(); }
 });
+
+test('a reviewed numerical website mission can export a runnable HTML artifact', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    store.saveMission({ ...initialMission, repository: 'https://github.com/example/lab',
+      application: 'Numerical workbench', objectives: 'Provide matrix multiplication in the browser.',
+      provider: 'OpenAI', model: 'fixture-model' });
+    const [task] = store.listTasks();
+    const html = '<!doctype html><html><head><title>Lab</title></head><body><button>Multiply</button></body></html>';
+    const engine = workflow(store, async request => ({
+      output: request.instructions.includes('Return a complete HTML document') ? html : 'Reviewed plan',
+      verdict: 'accept',
+    }), 'rules', undefined);
+    await assert.rejects(async () => engine.generate(task.id, 0), /reviewed/);
+    let run = await engine.advance(task.id, undefined);
+    run = await engine.advance(task.id, run.revision);
+    run = engine.approve(task.id, run.revision);
+    run = await engine.advance(task.id, run.revision);
+    run = await engine.advance(task.id, run.revision);
+    const built = await engine.generate(task.id, run.revision);
+    assert.equal(built.artifact?.html, html);
+    assert.equal(store.getRun()?.artifact?.html, html);
+    await assert.rejects(() => engine.generate(task.id, built.revision), /already/);
+  } finally { store.close(); }
+});

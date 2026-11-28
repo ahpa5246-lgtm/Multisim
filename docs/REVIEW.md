@@ -208,3 +208,9 @@ The production build and all seven existing tests passed. Chromium verified desk
 - The hosted workflow takes the destination and feature brief from Mission Setup. Each changed brief gets its own task, and the prior run is archived. The seeded audit and circuit showcase are removed from the hosted dashboard and provider input.
 - Reproduced the missing task for a different GitHub repository, then verified the regression with `npm --prefix appforge test` (10 passed). The production build and `git diff --check` passed. No desktop or solver code changed.
 - The workflow remains proposal-only. Next milestone: isolated implementation, acceptance testing, and authorized artifact publishing.
+
+### Static website generation
+
+- A reviewed mission can request a standalone HTML artifact from the configured provider and download it. AppForge stores it with that run and does not execute or publish it.
+- The regression test failed before generation existed and now verifies the review gate, artifact persistence, and duplicate prevention with a simulated provider. All 11 tests, the production build, and the diff check passed.
+- Next check: run a real provider on Render and verify the generated website against its acceptance criteria. Repository publishing is separate.

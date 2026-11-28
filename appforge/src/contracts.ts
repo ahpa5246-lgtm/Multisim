@@ -51,7 +51,7 @@ export type RunStatus = 'ready' | 'working' | 'approval' | 'paused' | 'reviewed'
 export type RunEvent = {
   timestamp: string;
   stage: RunStage;
-  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted';
+  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact';
   detail?: string;
   usage?: { input: number; output: number };
 };
@@ -62,6 +62,7 @@ export type GuildRun = {
   retries: number;
   revision: number;
   events: RunEvent[];
+  artifact?: { html: string };
 };
 
 export const assignments: Record<RunStage, string> = {

@@ -15,7 +15,7 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
   const stage = run?.stage ?? 'Scout';
   const latest = run?.events.findLast(event => event.kind === 'completed' && event.detail);
   const brief = run?.status === 'reviewed'
-    ? 'Proposal reviewed. Code changes, a build, and solver verification are still pending.'
+    ? run.artifact ? 'Static site generated. Review the source before opening it.' : 'Proposal reviewed. Use Generate website to create a static site.'
     : run?.status === 'approval' ? 'Blueprint is ready. Review and approve the plan to continue.'
       : run?.status === 'paused' ? 'Workflow paused. Check the execution log before continuing.'
         : stage === 'Escalation' ? 'Blueprint is reconsidering the implementation approach.' : stageBrief[stage];
@@ -25,6 +25,16 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
     return () => speech?.cancel();
   }, [speech, narration]);
   useEffect(() => { setSpeaking(false); }, [narration]);
+
+  function download() {
+    if (!run?.artifact) return;
+    const url = URL.createObjectURL(new Blob([run.artifact.html], { type: 'text/html' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'index.html';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   function listen() {
     if (!speech) return;
@@ -53,8 +63,8 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
     </div>
     <div className="showcase-build">
       <img src={gear} alt="" width="72" height="72" />
-      <h3>No generated build yet</h3>
-      <p>The current workflow produces proposals and reviews. A runnable artifact and verification evidence are required before a build can be showcased here.</p>
+      <h3>{run?.artifact ? 'Website ready to download' : 'No generated build yet'}</h3>
+      {run?.artifact && <button type="button" onClick={download}>Download index.html</button>}
     </div>
     {latest?.detail && <details><summary>Latest agent update · {latest.stage}</summary><p className="preview-update">{latest.detail}</p></details>}
   </div>;

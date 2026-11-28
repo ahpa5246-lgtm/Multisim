@@ -220,7 +220,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
         {!task && <p>Add a repository, application name, and brief in Mission Setup.</p>}
         {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
-          {!run && <p>Starting sends task and audit context to {data.mission.provider || 'the selected provider'}.</p>}
+          {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
             <button disabled={pending || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
               {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : !run || (run.stage === 'Scout' && !run.events.length) ? 'Start Scout' : 'Run next stage'}
@@ -232,7 +232,9 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           }}>Restart from scratch</button>}
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
-          {run?.status === 'reviewed' && <p>Proposal reviewed. Implementation and verification are pending.</p>}
+          {run?.status === 'reviewed' && !run.artifact &&
+            <button type="button" disabled={pending || !data.providerConfigured}
+              onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate website'}</button>}
         </>}
         {error && <p role="alert">{error}</p>}
       </Panel>
@@ -304,7 +306,7 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
-    <Panel title="Build evidence"><p>No generated artifacts or test results are available.</p></Panel>
+    <Panel title="Build evidence"><p>{data.run?.artifact ? 'Static website generated. Browser behavior has not been verified.' : 'No generated artifacts or test results are available.'}</p></Panel>
   </div>;
 }
 
