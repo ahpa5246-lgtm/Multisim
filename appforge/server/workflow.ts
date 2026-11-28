@@ -1,3 +1,4 @@
+import { sourcePreflight } from './source-preflight.ts';
 import type { SaveProjectDraft } from './project-draft.ts';
 import { analyzeRepositories } from './repository-analysis.ts';
 import { runAgentStages, type StageRole } from './agent-stages.ts';
@@ -403,7 +404,11 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       }
       if(!research)return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps after retry limit. Publication blocked.'});
       for (let attempt = 0; attempt <= Math.min(2,mission.retryLimit); attempt++) {
-        if (run.projectReview?.verdict === 'accept') return run;
+        if (run.projectReview?.verdict === 'accept' && run.projectCandidate) {
+          const defects=sourcePreflight(run.projectCandidate);
+          if(!defects.length)return run;
+          run=save(run,{status:'paused',projectReview:{digest:projectDigest(run.projectCandidate),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight rejected previously accepted candidate.'});
+        }
         checkBudget(run, mission);
         // Resume reviewing a candidate if its source review was interrupted, rather than regenerate it.
         const existing=run.projectCandidate;
@@ -418,6 +423,11 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         });
         if(generated.project!==existing)run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         run=await syncDraft(run);
+        const defects=sourcePreflight(generated.project);
+        if(defects.length){
+          run=save(run,{status:'paused',projectReview:{digest:projectDigest(generated.project),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight failed: '+defects.join('; ')});
+          continue;
+        }
         checkBudget(run, mission);
         const reviewLevels=await projectStages(run,mission,'Quill',projectDigest(generated.project),{research,project:generated.project});
         run=reviewLevels.run;

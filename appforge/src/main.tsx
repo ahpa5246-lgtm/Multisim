@@ -243,7 +243,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             <button type="button" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify(run.projectCandidate, null, 2)], {type:'application/json'})); const a = document.createElement('a'); a.href=url; a.download='appforge-project.json'; a.click(); window.setTimeout(()=>URL.revokeObjectURL(url),1000); }}>Export project manifest</button>
             {run.projectCandidate.files.map(file => <details key={file.path}><summary>{file.path}</summary><pre>{file.content}</pre></details>)}
             <p>{run.projectReview?.verdict === 'accept' ? 'Source review accepted; not proof of execution.' : 'Source review pending or rejected.'}</p>
-            {run.projectReview && <p>{run.projectReview.feedback}</p>}
+            {run.projectReview && <><p className="subtle">AI source-review opinion only. Claims about execution or passing tests are not evidence.</p><p>{run.projectReview.feedback}</p></>}
             {run.projectVerification?.checks.map(check => <p key={check.requirementId}>{check.requirementId}: {check.passed ? 'Passed' : 'Failed'} — {check.evidence}</p>)}
             {run.projectPublication && <a href={run.projectPublication.url}>Published verified project</a>}
           </details>}
@@ -267,10 +267,10 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           </>}
           {!data.providerConfigured && <p className="subtle">Configure the selected model provider on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
-          {run?.status === 'reviewed' && !run.applicationArtifact &&
+          {run?.status === 'reviewed' && !run.projectCandidate && !run.applicationArtifact &&
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('generate-application', task.id)}>Generate browser application</button>}
-          {run?.status === 'reviewed' && !run.artifact?.markdown &&
+          {run?.status === 'reviewed' && !run.projectCandidate && !run.artifact?.markdown &&
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate agreement'}</button>}
         </>}
