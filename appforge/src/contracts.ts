@@ -43,4 +43,24 @@ export type GuildSnapshot = {
   tasks: Task[];
   inventory: Inventory;
   instructions: string;
+  run?: GuildRun;
+  providerConfigured?: boolean;
+};
+
+export type RunStage = Role | 'Escalation';
+export type RunStatus = 'ready' | 'working' | 'approval' | 'paused' | 'reviewed';
+export type RunEvent = {
+  timestamp: string;
+  stage: RunStage;
+  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted';
+  detail?: string;
+  usage?: { input: number; output: number };
+};
+export type GuildRun = {
+  taskId: string;
+  stage: RunStage;
+  status: RunStatus;
+  retries: number;
+  revision: number;
+  events: RunEvent[];
 };

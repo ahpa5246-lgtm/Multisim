@@ -4,6 +4,8 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Inventory, Task } from '../src/contracts.ts';
 import { openStore } from './store.ts';
+import { openAIProvider } from './provider.ts';
+import { workflow } from './workflow.ts';
 
 const [inventory, tasks] = await Promise.all([
   readFile(new URL('../../docs/APPFORGE_INVENTORY.json', import.meta.url), 'utf8').then(data => JSON.parse(data) as Inventory),
@@ -19,6 +21,8 @@ const instructions = [
   'Preserve repository history. Never push or merge to main.',
   'Record actual verification outcomes and leave unverified work open.',
 ].join('\n');
+const apiKey = process.env.OPENAI_API_KEY?.trim();
+const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, inventory);
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -28,7 +32,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
     size += bytes.length;
     if (size <= 65_536) chunks.push(bytes);
   }
-  if (size > 65_536) throw new Error('Mission settings exceed 64 KiB.');
+  if (size > 65_536) throw new Error('Request exceeds 64 KiB.');
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { throw new Error('Invalid JSON.'); }
 }
@@ -48,25 +52,45 @@ const server = createServer(async (request, response) => {
 
   try {
     if (request.method === 'GET' && request.url === '/api/guild') {
-      return send(200, { mission: store.getMission(), tasks: store.listTasks(), inventory, instructions });
+      return send(200, { mission: store.getMission(), tasks: store.listTasks(), inventory, instructions, run: store.getRun(), providerConfigured: Boolean(apiKey) });
     }
-    if (request.method === 'PUT' && request.url === '/api/mission') {
+    const isMission = request.method === 'PUT' && request.url === '/api/mission';
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve'].includes(request.url ?? '');
+    if (isMission || isRun) {
       const origin = request.headers.origin;
-      if (origin && !allowedHosts.has(URL.parse(origin)?.host ?? '')) return send(403, { error: 'Expected a local origin.' });
+      const originUrl = origin ? URL.parse(origin) : undefined;
+      if (origin && (originUrl?.protocol !== 'http:' || !allowedHosts.has(originUrl.host))) return send(403, { error: 'Expected a local origin.' });
       if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
         return send(415, { error: 'Expected application/json.' });
       }
-      let mission;
-      try { mission = store.saveMission(await readJson(request)); }
-      catch (error) { return send(400, { error: error instanceof Error ? error.message : 'Invalid settings.' }); }
-      return send(200, mission);
+      try {
+        const input = await readJson(request);
+        if (isMission) return send(200, store.saveMission(input));
+        const command = input as { taskId?: unknown; revision?: unknown } | null;
+        const taskId = command?.taskId;
+        const revision = command?.revision;
+        if (typeof taskId !== 'string' ||
+            (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
+          return send(400, { error: 'Invalid run command.' });
+        }
+        if (request.url === '/api/run/approve') {
+          if (revision === undefined) return send(400, { error: 'Approval requires the current run revision.' });
+          return send(200, engine.approve(taskId, revision));
+        }
+        return send(200, await engine.advance(taskId, revision as number | undefined));
+      } catch (error) {
+        return send(400, { error: error instanceof Error ? error.message : 'Invalid local request.' });
+      }
     }
     return send(404, { error: 'Route unavailable.' });
   } catch {
     return send(500, { error: 'AppForge could not read local state.' });
   }
 });
-server.listen(4174, '127.0.0.1', () => console.log('AppForge API listening at http://127.0.0.1:4174'));
+server.listen(4174, '127.0.0.1', () => {
+  engine.interrupt();
+  console.log('AppForge API listening at http://127.0.0.1:4174');
+});
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => store.close()));
 }

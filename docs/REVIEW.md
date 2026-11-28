@@ -158,3 +158,11 @@ CI caught Python3.11 rejecting a reused quote inside the new course-UI f-string,
 - Initial dependency audit flagged Vite 7.3.6. Updated the exact pin to 7.3.8 and reran build and tests. `npm --prefix appforge audit --cache /workspace/work/npm-cache` reported zero vulnerabilities.
 - `sites-preview start /workspace/Multisim/appforge` timed out waiting for browser relay readiness on port 4173. Browser interaction and responsive layout remain unverified.
 - Next bounded work is a persisted agent workflow with real provider calls and independent review. No AppForge mission has run yet.
+
+## AppForge Phase 2 proposal workflow — 2026-11-28
+
+- Added persistent Scout, Blueprint, Spark and Quill proposal stages, explicit plan approval, dependency gates, revision-checked stage transitions, bounded Spark retries, Blueprint escalation, and paused recovery. The OpenAI Responses adapter sends immutable instructions separately from project data and records provider-reported input and output usage.
+- `npm --prefix appforge run build` passed. `npm --prefix appforge test` passed seven fixture-backed tests, including four-stage progression, approval, revision feedback, escalation, interruption, and structured provider responses. The local HTTP smoke check rejected a missing credential, foreign origin, and unavailable approval without creating a run.
+- `python3 -m unittest discover -s tests -v` and `python3 scripts/verify_rc.py --output /tmp/rc.json` passed in Ubuntu 24.04 with ngspice 42. Six tests passed and the real RC run had 511 samples with 14.682 µV maximum error.
+- The browser preview relay timed out on port 4173. Browser interaction and live provider calls remain unverified. The API has no OpenAI credential in this environment.
+- Spark produces an implementation proposal and Quill reviews that proposal. No target code has been executed or modified by the workflow. The next bounded task is to verify all four stages with a configured real provider before using MS-001 for implementation and independent circuit testing.

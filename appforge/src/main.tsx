@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { roles } from './contracts.ts';
-import type { GuildSnapshot, Mission, Role } from './contracts.ts';
+import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import './style.css';
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
@@ -26,9 +26,24 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   return <section className="panel"><h2>{title}</h2>{children}</section>;
 }
 
-function Command({ data }: { data: GuildSnapshot }) {
-  const current = data.tasks.find(task => task.status === 'running');
-  const next = data.tasks.find(task => task.status === 'planned' || task.status === 'ready');
+function Command({ data, act }: { data: GuildSnapshot; act: (action: string, taskId: string) => Promise<void> }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const run = data.run;
+  const runTask = data.tasks.find(task => task.id === run?.taskId);
+  const readyTask = data.tasks.find(task => task.status === 'planned' || task.status === 'ready');
+  const task = runTask ?? readyTask;
+  const working: Record<Role, AgentState> = { Scout: 'Researching', Blueprint: 'Working', Spark: 'Working', Quill: 'Reviewing' };
+  const runningRole = run?.stage === 'Escalation' ? 'Blueprint' : run?.stage;
+  const usage = run?.events.flatMap(event => event.usage ? [event.usage] : []) ?? [];
+  const escalationEnded = run?.stage === 'Escalation' && run.status === 'paused' && run.events.at(-1)?.kind === 'completed';
+  async function submit(action: string, taskId: string) {
+    setPending(true);
+    setError('');
+    try { await act(action, taskId); }
+    catch (error) { setError(error instanceof Error ? error.message : 'The workflow request failed.'); }
+    finally { setPending(false); }
+  }
   return <>
     <div className="brief">
       <div><p className="eyebrow">ACTIVE PROJECT</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
@@ -38,17 +53,34 @@ function Command({ data }: { data: GuildSnapshot }) {
     <div className="agents">{roles.map(role => <article className="agent panel" key={role}>
       <Portrait role={role} />
       <div className="agent-info"><h3>{role}</h3><p>{titles[role]}</p></div>
-      <span className="status">Idle</span>
+      <span className="status">{runningRole === role ? run?.status === 'working' ? working[role]
+        : run?.status === 'reviewed' ? 'Success' : 'Waiting' : 'Idle'}</span>
     </article>)}</div>
     <div className="dashboard-grid">
       <Panel title="Engineering task">
-        <p className="subtle">{current ? 'In progress' : 'No task running'}</p>
-        {(current ?? next) && <><h3>{(current ?? next)?.feature}</h3><p>{(current ?? next)?.expectedBehavior}</p></>}
-        <button disabled title="Agent orchestration is required">Pause execution</button>
+        <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
+        {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
+          {!run && <p>Starting sends task and audit context to OpenAI.</p>}
+          {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
+            <button disabled={pending || !data.providerConfigured} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
+              {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : run ? 'Run next stage' : 'Start Scout'}
+            </button>}
+          {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
+          {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
+          {run?.status === 'reviewed' && <p>Proposal reviewed. Implementation and verification are pending.</p>}
+        </>}
+        {error && <p role="alert">{error}</p>}
       </Panel>
       <Panel title="Execution log">
-        <p className="log">No execution events recorded.</p>
-        <dl><dt>Input and output tokens</dt><dd>Unavailable</dd><dt>Estimated API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>No run</dd><dt>Docker execution</dt><dd>Pending integration</dd><dt>Live CI</dt><dd>Pending integration</dd></dl>
+        <dl><dt>Reported input / output tokens</dt><dd>{usage.length
+          ? `${usage.reduce((sum, item) => sum + item.input, 0)} / ${usage.reduce((sum, item) => sum + item.output, 0)}`
+          : 'Unavailable'}</dd><dt>API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>{run?.retries ?? 'No run'}</dd><dt>Docker execution</dt><dd>Pending integration</dd><dt>Live CI</dt><dd>Pending integration</dd></dl>
+        {run?.events.length ? <ol>{run.events.map((event, index) => <li key={index}>
+          <details open={event.kind === 'completed' || event.kind === 'failed'}>
+            <summary>{event.stage} · {event.kind}</summary>
+            {event.detail && <pre>{event.detail}</pre>}
+          </details>
+        </li>)}</ol> : <p className="log">No execution events recorded.</p>}
       </Panel>
     </div>
   </>;
@@ -76,13 +108,13 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
         <input type={key === 'repository' ? 'url' : 'text'} required={key === 'repository' || key === 'application'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
       </label>)}</div>
       <label>Objectives<textarea required value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
-      <p className="subtle">Credential configuration becomes available with provider integration.</p>
+      <p className="subtle">Configure OpenAI credentials through OPENAI_API_KEY on the API server.</p>
     </Panel>
     <Panel title="Execution settings">
       <div className="fields">{numbers.map(([key, label, max]) => <label key={key}>{label}
         <input type="number" min={0} max={max} step={key === 'costBudget' ? '0.01' : 1} required value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.valueAsNumber })} />
       </label>)}</div>
-      <p className="subtle">A zero token or cost budget leaves that limit unset.</p>
+      <p className="subtle">A zero token or cost budget leaves that limit unset. The token limit is checked between calls. Set a zero cost limit to enable calls until pricing is integrated.</p>
       <label>Execution restrictions<textarea value={draft.restrictions} onChange={e => setDraft({ ...draft, restrictions: e.target.value })} /></label>
     </Panel>
     <Panel title="Agent preferences">
@@ -143,6 +175,7 @@ function App() {
   const [data, setData] = useState<GuildSnapshot>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [advancing, setAdvancing] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -152,7 +185,10 @@ function App() {
         if (!response.ok) throw new Error('The local AppForge API is unavailable.');
         return response.json() as Promise<GuildSnapshot>;
       })
-      .then(setData)
+      .then(snapshot => setData(current => {
+        if ((current?.run?.revision ?? -1) > (snapshot.run?.revision ?? -1)) return current;
+        return snapshot;
+      }))
       .catch(() => { if (!controller.signal.aborted) setError('The local AppForge API is unavailable. Start it with npm run api and retry.'); });
     return () => controller.abort();
   }, [attempt]);
@@ -170,6 +206,29 @@ function App() {
     return saved;
   }
 
+  useEffect(() => {
+    if (!advancing && data?.run?.status !== 'working') return;
+    const timer = window.setTimeout(() => setAttempt(value => value + 1), 2000);
+    return () => window.clearTimeout(timer);
+  }, [advancing, data, attempt]);
+
+  async function act(action: string, taskId: string) {
+    setAdvancing(true);
+    try {
+      const response = await fetch(`/api/run/${action}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId, revision: data?.run?.revision }),
+      });
+      if (!response.ok) {
+        const body: { error?: string } = await response.json().catch(() => ({}));
+        setAttempt(value => value + 1);
+        throw new Error(body.error ?? 'The workflow request failed.');
+      }
+      const run = await response.json() as GuildRun;
+      setData(current => current && { ...current, run });
+    } finally { setAdvancing(false); }
+  }
+
   return <div className="shell">
     <a className="skip" href="#content">Skip to content</a>
     <aside className="sidebar">
@@ -181,11 +240,11 @@ function App() {
       <div className="local"><span className={data ? 'online' : ''} />{data ? 'Local API connected' : 'Local API'}</div>
     </aside>
     <main id="content">
-      <header><h1>{section}</h1><span className="phase">Phase 1 · Foundation</span></header>
+      <header><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></header>
       {error && <Panel title="Connection unavailable"><p role="alert">{error}</p><button onClick={() => setAttempt(attempt + 1)}>Retry connection</button></Panel>}
       {!data && !error && <p role="status">Loading guild…</p>}
       {data && <>
-        {section === 'Command Center' && <Command data={data} />}
+        {section === 'Command Center' && <Command data={data} act={act} />}
         {section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
         {section === 'Blueprints & Reports' && <Reports data={data} />}
         {section === 'Memory Vault' && <Memory />}

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { roles, taskStatuses } from '../src/contracts.ts';
-import type { AgentPreference, Mission, Role, Task } from '../src/contracts.ts';
+import type { AgentPreference, GuildRun, Mission, Role, Task } from '../src/contracts.ts';
 
 export const initialMission: Mission = {
   repository: 'https://github.com/ahpa5246-lgtm/Multisim',
@@ -94,6 +94,11 @@ export function openStore(path: string, tasks: readonly Task[]) {
       PRAGMA busy_timeout = 5000;
       CREATE TABLE IF NOT EXISTS mission (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS guild_run (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        revision INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
       BEGIN IMMEDIATE;
     `);
     db.prepare('INSERT OR IGNORE INTO mission VALUES (1, ?)').run(JSON.stringify(initialMission));
@@ -115,6 +120,19 @@ export function openStore(path: string, tasks: readonly Task[]) {
     },
     listTasks(): Task[] {
       return db.prepare('SELECT data FROM tasks ORDER BY id').all().map(row => JSON.parse(String(row.data)) as Task);
+    },
+    getRun(): GuildRun | undefined {
+      const row = db.prepare('SELECT data FROM guild_run WHERE id = 1').get();
+      return row ? JSON.parse(String(row.data)) as GuildRun : undefined;
+    },
+    saveRun(expected: number | undefined, run: GuildRun): void {
+      if (run.revision !== (expected ?? -1) + 1) throw new Error('Invalid run revision.');
+      const data = JSON.stringify(run);
+      const result = expected === undefined
+        ? db.prepare('INSERT OR IGNORE INTO guild_run VALUES (1, ?, ?)').run(run.revision, data)
+        : db.prepare('UPDATE guild_run SET revision = ?, data = ? WHERE id = 1 AND revision = ?')
+            .run(run.revision, data, expected);
+      if (result.changes !== 1) throw new Error('Run changed. Reload before retrying.');
     },
     close() { db.close(); },
   };
