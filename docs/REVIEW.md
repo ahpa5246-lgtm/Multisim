@@ -149,3 +149,12 @@ CI caught Python3.11 rejecting a reused quote inside the new course-UI f-string,
 - Independent Ubuntu/ngspice 42/Xvfb baseline: 6 root and 63 prototype tests passed, zero skips. All 87 course fixtures passed. Standalone RC maximum sample error was 14.682 µV.
 - Current remote workbench and RC jobs passed. Current Qt job was cancelled at compilation, with an earlier Linux build success recorded separately.
 - See [audit](APPFORGE_AUDIT.md) and [inventory](APPFORGE_INVENTORY.json) for commands, evidence limits and per-feature findings. The next bounded AppForge milestone is the local Phase 1 foundation.
+
+## AppForge Phase 1 foundation — 2026-11-28
+
+- Added the React/TypeScript Guild console and loopback Node/SQLite API in `appforge/`. The five views reflect the saved mission, seeded roadmap, audited history and explicit unavailable states for future runtime integrations.
+- Selected MS-001, single-frequency AC measurement, as the first planned Multisim mission. Acceptance includes a real RC phasor check, differential input handling, Tk interaction and AC sweep regression.
+- `npm --prefix appforge run build` passed type checking and asset compilation. `npm --prefix appforge test` passed three checks for restart persistence, mission validation and task dependency validation. Loopback HTTP smoke passed read/write, invalid settings and foreign-origin rejection.
+- Initial dependency audit flagged Vite 7.3.6. Updated the exact pin to 7.3.8 and reran build and tests. `npm --prefix appforge audit --cache /workspace/work/npm-cache` reported zero vulnerabilities.
+- `sites-preview start /workspace/Multisim/appforge` timed out waiting for browser relay readiness on port 4173. Browser interaction and responsive layout remain unverified.
+- Next bounded work is a persisted agent workflow with real provider calls and independent review. No AppForge mission has run yet.

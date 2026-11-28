@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { roles } from './contracts.ts';
+import type { GuildSnapshot, Mission, Role } from './contracts.ts';
+import './style.css';
+
+const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
+type Section = typeof sections[number];
+const icons = ['◇', '⚙', '▤', '▣', '✉'];
+const titles: Record<Role, string> = { Scout: 'Researcher', Blueprint: 'Architect', Spark: 'Developer', Quill: 'Auditor' };
+const portraits: Record<Role, string[]> = {
+  Scout: ['0001111000','0011111100','0112211110','0122222110','0123232110','0122222110','0114444110','0144114410','1441144141','4441144144'],
+  Blueprint: ['0001111000','0011111100','0122222110','0122222110','0123332110','0122222100','0014441000','0141444100','1444114440','4444114444'],
+  Spark: ['0000110000','0011111000','0111111100','0122222110','0123232110','0122222100','0014441000','0141414100','1441114440','4441114444'],
+  Quill: ['0001111000','0011111100','0111111110','0112221110','0123232110','0122222100','0114441100','0144144110','1444144440','4444144444'],
+};
+
+function Portrait({ role }: { role: Role }) {
+  return <div className={`portrait ${role.toLowerCase()}`} aria-hidden="true">
+    {portraits[role].join('').split('').map((color, index) => <i className={`px${color}`} key={index} />)}
+  </div>;
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="panel"><h2>{title}</h2>{children}</section>;
+}
+
+function Command({ data }: { data: GuildSnapshot }) {
+  const current = data.tasks.find(task => task.status === 'running');
+  const next = data.tasks.find(task => task.status === 'planned' || task.status === 'ready');
+  return <>
+    <div className="brief">
+      <div><p className="eyebrow">ACTIVE PROJECT</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
+      <div className="brief-details"><span>Development branch</span><code>{data.inventory.branch}</code><span>Audited revision</span><code>{data.inventory.baseline.slice(0, 7)}</code></div>
+    </div>
+    <h2 className="section-heading">Guild members</h2>
+    <div className="agents">{roles.map(role => <article className="agent panel" key={role}>
+      <Portrait role={role} />
+      <div className="agent-info"><h3>{role}</h3><p>{titles[role]}</p></div>
+      <span className="status">Idle</span>
+    </article>)}</div>
+    <div className="dashboard-grid">
+      <Panel title="Engineering task">
+        <p className="subtle">{current ? 'In progress' : 'No task running'}</p>
+        {(current ?? next) && <><h3>{(current ?? next)?.feature}</h3><p>{(current ?? next)?.expectedBehavior}</p></>}
+        <button disabled title="Agent orchestration is required">Pause execution</button>
+      </Panel>
+      <Panel title="Execution log">
+        <p className="log">No execution events recorded.</p>
+        <dl><dt>Input and output tokens</dt><dd>Unavailable</dd><dt>Estimated API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>No run</dd><dt>Docker execution</dt><dd>Pending integration</dd><dt>Live CI</dt><dd>Pending integration</dd></dl>
+      </Panel>
+    </div>
+  </>;
+}
+
+function Setup({ mission, instructions, save }: { mission: Mission; instructions: string; save: (m: Mission) => Promise<Mission> }) {
+  const [draft, setDraft] = useState(mission);
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const strings = [
+    ['repository', 'Target repository'], ['application', 'Target application'], ['provider', 'API provider'], ['model', 'Default model'],
+  ] as const;
+  const numbers = [['retryLimit', 'Retry limit', 20], ['tokenBudget', 'Token budget', 1_000_000_000], ['costBudget', 'Cost budget (USD)', 1_000_000]] as const;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setMessage('');
+    try { setDraft(await save(draft)); setMessage('Mission settings saved.'); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save settings.'); }
+    finally { setSaving(false); }
+  }
+  return <form onSubmit={submit} className="stack">
+    <Panel title="Project and provider">
+      <div className="fields">{strings.map(([key, label]) => <label key={key}>{label}
+        <input type={key === 'repository' ? 'url' : 'text'} required={key === 'repository' || key === 'application'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
+      </label>)}</div>
+      <label>Objectives<textarea required value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
+      <p className="subtle">Credential configuration becomes available with provider integration.</p>
+    </Panel>
+    <Panel title="Execution settings">
+      <div className="fields">{numbers.map(([key, label, max]) => <label key={key}>{label}
+        <input type="number" min={0} max={max} step={key === 'costBudget' ? '0.01' : 1} required value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.valueAsNumber })} />
+      </label>)}</div>
+      <p className="subtle">A zero token or cost budget leaves that limit unset.</p>
+      <label>Execution restrictions<textarea value={draft.restrictions} onChange={e => setDraft({ ...draft, restrictions: e.target.value })} /></label>
+    </Panel>
+    <Panel title="Agent preferences">
+      <div className="fields">{roles.map(role => <fieldset key={role}><legend>{role}</legend>
+        <label>Model<input value={draft.agents[role].model} onChange={e => setDraft({ ...draft, agents: { ...draft.agents, [role]: { ...draft.agents[role], model: e.target.value } } })} /></label>
+        <label>Preferences<textarea value={draft.agents[role].preferences} onChange={e => setDraft({ ...draft, agents: { ...draft.agents, [role]: { ...draft.agents[role], preferences: e.target.value } } })} /></label>
+      </fieldset>)}</div>
+    </Panel>
+    <Panel title="Read-only system instructions"><pre>{instructions}</pre></Panel>
+    <div className="actions"><button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save mission'}</button><span role="status">{message}</span></div>
+  </form>;
+}
+
+function Reports({ data }: { data: GuildSnapshot }) {
+  return <div className="stack">
+    <Panel title="Task roadmap">{data.tasks.map(task => <details key={task.id}>
+      <summary><code>{task.id}</code> {task.feature} <span className="status">{task.status}</span></summary>
+      <p>{task.expectedBehavior}</p>
+      <h3>Acceptance criteria</h3><ul>{task.acceptance.map(item => <li key={item}>{item}</li>)}</ul>
+      <h3>Tests</h3><ul>{task.requiredTests.map(item => <li key={item}>{item}</li>)}</ul>
+      <p>Depends on {task.dependencies.join(', ') || 'no other tasks'}.</p>
+      <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
+      <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
+    </details>)}</Panel>
+    <Panel title="Feature inventory">
+      <div className="table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Evidence and limits</th></tr></thead>
+        <tbody>{data.inventory.features.map(feature => <tr key={feature.id}>
+          <th scope="row">{feature.feature}</th><td>{feature.status}</td><td>{feature.evidence}<p className="subtle">{feature.next}</p></td>
+        </tr>)}</tbody></table></div>
+    </Panel>
+    <Panel title="Repository architecture and licenses">
+      <dl>{data.inventory.surfaces.map(surface => <div key={surface.path}><dt><code>{surface.path}</code></dt><dd>{surface.role}{surface.revision && ` · ${surface.revision.slice(0, 7)}`}</dd></div>)}</dl>
+      <p>GPL-2.0-or-later for repository additions and pinned Qucs-S. The workbench invokes separately installed ngspice and preserves the ISC metadata decoder notice.</p>
+    </Panel>
+    <Panel title="Git and CI evidence">
+      <p>Local branch <code>{data.inventory.branch}</code></p>
+      <ul>{data.inventory.evidence.map(evidence => <li key={evidence.url}><a href={evidence.url}>{evidence.label}</a> · {evidence.result}</li>)}</ul>
+    </Panel>
+  </div>;
+}
+
+function Memory() {
+  return <Panel title="Verified lessons"><p>Memory integration is pending. Architecture and implementation lessons will appear here after independent verification.</p>
+    <div className="fields"><label>Scope<select disabled><option>All scopes</option><option>Architecture</option><option>Implementation</option></select></label>
+    <label>Search<input disabled type="search" /></label></div>
+  </Panel>;
+}
+
+function Courier() {
+  return <Panel title="Delivery history"><p>No webhook deliveries recorded. Optional n8n integration is pending.</p>
+    <div className="table-wrap"><table><thead><tr><th>Event</th><th>Delivery time</th><th>HTTP status</th></tr></thead>
+    <tbody><tr><td colSpan={3}>No deliveries</td></tr></tbody></table></div>
+  </Panel>;
+}
+
+function App() {
+  const [section, setSection] = useState<Section>('Command Center');
+  const [data, setData] = useState<GuildSnapshot>();
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError('');
+    fetch('/api/guild', { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error('The local AppForge API is unavailable.');
+        return response.json() as Promise<GuildSnapshot>;
+      })
+      .then(setData)
+      .catch(() => { if (!controller.signal.aborted) setError('The local AppForge API is unavailable. Start it with npm run api and retry.'); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  async function save(mission: Mission) {
+    const response = await fetch('/api/mission', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mission),
+    });
+    if (!response.ok) {
+      const body: { error?: string } = await response.json().catch(() => ({}));
+      throw new Error(body.error ?? 'Local API could not save the mission.');
+    }
+    const saved = await response.json() as Mission;
+    setData(current => current && { ...current, mission: saved });
+    return saved;
+  }
+
+  return <div className="shell">
+    <a className="skip" href="#content">Skip to content</a>
+    <aside className="sidebar">
+      <div className="brand"><span className="crest" aria-hidden="true">◆</span><span>AppForge<strong>Guild</strong></span></div>
+      <nav aria-label="Main navigation">{sections.map((name, index) =>
+        <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}>
+          <span aria-hidden="true">{icons[index]}</span>{name}
+        </button>)}</nav>
+      <div className="local"><span className={data ? 'online' : ''} />{data ? 'Local API connected' : 'Local API'}</div>
+    </aside>
+    <main id="content">
+      <header><h1>{section}</h1><span className="phase">Phase 1 · Foundation</span></header>
+      {error && <Panel title="Connection unavailable"><p role="alert">{error}</p><button onClick={() => setAttempt(attempt + 1)}>Retry connection</button></Panel>}
+      {!data && !error && <p role="status">Loading guild…</p>}
+      {data && <>
+        {section === 'Command Center' && <Command data={data} />}
+        {section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
+        {section === 'Blueprints & Reports' && <Reports data={data} />}
+        {section === 'Memory Vault' && <Memory />}
+        {section === 'Courier & Alerts' && <Courier />}
+      </>}
+    </main>
+  </div>;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

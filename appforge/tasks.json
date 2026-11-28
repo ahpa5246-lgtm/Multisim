@@ -1,0 +1,21 @@
+[
+  {
+    "id": "MS-001",
+    "feature": "Single-frequency AC measurement",
+    "expectedBehavior": "Measure differential input and output phasors at a selected frequency using the existing ngspice runner. Show gain magnitude, dB and phase when the input amplitude is nonzero.",
+    "acceptance": [
+      "At the 1 kΩ / 1 µF RC cutoff, return one sample and a gain of 0.7071068 ± 0.00001 with phase −45° ± 0.001°.",
+      "Reject nonpositive or nonfinite frequency and handle a zero differential input with an explicit message.",
+      "Use the selected AC source and retain the current AC sweep, cancellation and evidence-export behavior."
+    ],
+    "requiredTests": [
+      "Real ngspice RC cutoff integration test, with raw phasor and deck evidence.",
+      "Unit checks for domain validation and zero input.",
+      "Native Tk checks for frequency entry and readout under Xvfb, plus full prototype regression."
+    ],
+    "dependencies": [],
+    "files": ["prototype/workbench/spice.py", "prototype/workbench/instruments.py", "prototype/workbench/app.py", "prototype/tests/test_spice.py", "prototype/tests/test_workspace.py"],
+    "status": "planned",
+    "verification": []
+  }
+]

@@ -1,0 +1,121 @@
+import { DatabaseSync } from 'node:sqlite';
+import { roles, taskStatuses } from '../src/contracts.ts';
+import type { AgentPreference, Mission, Role, Task } from '../src/contracts.ts';
+
+export const initialMission: Mission = {
+  repository: 'https://github.com/ahpa5246-lgtm/Multisim',
+  application: 'Open Circuit Workbench',
+  objectives: 'Improve the existing desktop circuit workbench through small changes verified with real ngspice and native GUI tests.',
+  provider: '',
+  model: '',
+  retryLimit: 4,
+  tokenBudget: 0,
+  costBudget: 0,
+  restrictions: 'Local work only. Network disabled for generated code. Explicit approval for external or destructive operations.',
+  agents: {
+    Scout: { model: '', preferences: '' },
+    Blueprint: { model: '', preferences: '' },
+    Spark: { model: '', preferences: '' },
+    Quill: { model: '', preferences: '' },
+  },
+};
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected an object.');
+  return value as Record<string, unknown>;
+}
+
+function field(data: Record<string, unknown>, key: string, limit: number, required = false): string {
+  const value = data[key];
+  if (typeof value !== 'string' || value.length > limit || (required && !value.trim())) {
+    throw new Error(`Invalid ${key}.`);
+  }
+  return value.trim();
+}
+
+function bounded(data: Record<string, unknown>, key: string, max: number, integer = true): number {
+  const value = data[key];
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max ||
+      (integer && !Number.isInteger(value))) throw new Error(`Invalid ${key}.`);
+  return value;
+}
+
+export function validateMission(input: unknown): Mission {
+  const data = record(input);
+  const repository = field(data, 'repository', 400, true);
+  const url = URL.parse(repository);
+  if (url?.origin !== 'https://github.com' || url.username || url.password || url.search || url.hash ||
+      !/^\/[\w.-]+\/[\w.-]+\/?$/.test(url.pathname)) {
+    throw new Error('Use an HTTPS GitHub repository URL without credentials or query parameters.');
+  }
+  const preferences = record(data.agents);
+  const agents = {} as Record<Role, AgentPreference>;
+  for (const role of roles) {
+    const agent = record(preferences[role]);
+    agents[role] = { model: field(agent, 'model', 150), preferences: field(agent, 'preferences', 2000) };
+  }
+  return {
+    repository, agents,
+    application: field(data, 'application', 120, true),
+    objectives: field(data, 'objectives', 2000, true),
+    provider: field(data, 'provider', 100),
+    model: field(data, 'model', 150),
+    retryLimit: bounded(data, 'retryLimit', 20),
+    tokenBudget: bounded(data, 'tokenBudget', 1_000_000_000),
+    costBudget: bounded(data, 'costBudget', 1_000_000, false),
+    restrictions: field(data, 'restrictions', 2000),
+  };
+}
+
+function validateTasks(tasks: readonly Task[]): void {
+  const byId = new Map(tasks.map(task => [task.id, task]));
+  if (byId.size !== tasks.length) throw new Error('Task IDs must be unique.');
+  const visited = new Set<string>();
+  const visiting = new Set<string>();
+  function visit(id: string): void {
+    if (visited.has(id)) return;
+    if (visiting.has(id)) throw new Error(`Task dependency cycle at ${id}.`);
+    const task = byId.get(id);
+    if (!task) throw new Error(`Unknown task dependency ${id}.`);
+    if (!taskStatuses.includes(task.status)) throw new Error(`Invalid task status for ${id}.`);
+    visiting.add(id);
+    task.dependencies.forEach(visit);
+    visiting.delete(id);
+    visited.add(id);
+  }
+  tasks.forEach(task => visit(task.id));
+}
+
+export function openStore(path: string, tasks: readonly Task[]) {
+  validateTasks(tasks);
+  const db = new DatabaseSync(path);
+  try {
+    db.exec(`
+      PRAGMA busy_timeout = 5000;
+      CREATE TABLE IF NOT EXISTS mission (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+      BEGIN IMMEDIATE;
+    `);
+    db.prepare('INSERT OR IGNORE INTO mission VALUES (1, ?)').run(JSON.stringify(initialMission));
+    const seed = db.prepare('INSERT OR IGNORE INTO tasks VALUES (?, ?)');
+    for (const task of tasks) seed.run(task.id, JSON.stringify(task));
+    db.exec('COMMIT');
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  return {
+    getMission(): Mission {
+      return JSON.parse(String(db.prepare('SELECT data FROM mission WHERE id = 1').get()?.data)) as Mission;
+    },
+    saveMission(input: unknown): Mission {
+      const mission = validateMission(input);
+      db.prepare('UPDATE mission SET data = ? WHERE id = 1').run(JSON.stringify(mission));
+      return mission;
+    },
+    listTasks(): Task[] {
+      return db.prepare('SELECT data FROM tasks ORDER BY id').all().map(row => JSON.parse(String(row.data)) as Task);
+    },
+    close() { db.close(); },
+  };
+}

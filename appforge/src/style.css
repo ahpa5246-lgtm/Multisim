@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.55;
+  color: #f2dfc3;
+  background: #141727;
+  --muted: #c6b69e;
+  --gold: #f1c576;
+  --line: #625044;
+  --wood: #2c2428;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, textarea, select { font: inherit; }
+button, summary { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+button, .phase, .status { border: 1px solid #766044; background: #372a29; color: var(--gold); padding: .45rem .75rem; }
+button:not(:disabled):hover { background: #523b31; }
+:focus-visible { outline: 2px solid #ffe19e; outline-offset: 3px; }
+a { color: var(--gold); }
+code, pre, .eyebrow, .log, .status { font: .9em ui-monospace, Consolas, monospace; }
+code, pre { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; line-height: 1.6; }
+h1, h2, h3, p { margin: 0 0 .7rem; }
+h1, h2, h3 { line-height: 1.2; }
+h1 { font-family: Georgia, serif; font-size: clamp(2rem, 5vw, 3rem); margin: 0; }
+h2 { color: var(--gold); font-size: 1.28rem; }
+h3 { font-size: 1.05rem; }
+p:last-child { margin-bottom: 0; }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 15rem minmax(0, 1fr); }
+.skip { position: absolute; top: -4rem; left: 1rem; z-index: 2; }
+.skip:focus { top: 1rem; }
+.sidebar { display: flex; flex-direction: column; padding: 1.5rem 1rem; background: #1e1d2a; border-right: 2px solid #4e4240; }
+.brand { display: flex; align-items: center; gap: .75rem; margin: .25rem .3rem 2rem; font: 1.45rem/1.05 Georgia, serif; }
+.brand strong { display: block; color: var(--gold); font-size: 1.1rem; margin-top: .3rem; letter-spacing: .1em; }
+.crest { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; color: #e2a759; background: #3b2c2b; border: 2px solid #8f6945; box-shadow: inset 0 0 0 3px #271e25; }
+nav { display: grid; gap: .45rem; }
+nav button { display: flex; align-items: center; gap: .7rem; text-align: left; padding: .68rem; border-color: transparent; color: var(--muted); background: transparent; }
+nav button[aria-current] { color: #ffe5af; border-color: #87623f; background: #3e2f2c; }
+nav button span { color: #d49c58; width: 1.2rem; text-align: center; }
+.local { margin: auto 0 0; padding: 1.3rem .65rem 0; color: var(--muted); font-size: .85rem; }
+.local span { display: inline-block; width: .5rem; height: .5rem; margin-right: .55rem; background: #958c91; }
+.local span.online { background: #a8c88c; }
+main { padding: clamp(1rem, 4vw, 3.4rem); width: min(100%, 89rem); }
+header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem; margin-bottom: 1.65rem; }
+.phase { font-size: .86rem; }
+.panel, .brief { border: 2px solid var(--line); padding: 1.25rem; background: var(--wood); box-shadow: inset 0 0 0 2px #211e27, 3px 3px 0 #10121e; min-width: 0; }
+.brief { display: grid; grid-template-columns: 1fr minmax(11rem, auto); gap: 1.1rem; background: linear-gradient(105deg,#382a2a,#272331); border-color: #886444; margin-bottom: 1.7rem; }
+.brief h2 { font: bold clamp(1.5rem, 3vw, 2.2rem) Georgia, serif; }
+.eyebrow { color: #efbb6d; letter-spacing: .09em; }
+.brief-details { display: grid; align-content: center; gap: .2rem; border-left: 1px solid var(--line); padding-left: 1.2rem; }
+.brief-details span, .subtle { color: var(--muted); }
+.brief-details code { margin-bottom: .45rem; }
+.agents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1.3rem; }
+.agent { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem .65rem; padding: .75rem; }
+.agent h3, .agent p { margin: 0; overflow-wrap: anywhere; }
+.agent p { color: var(--muted); font-size: .9rem; }
+.agent .status { grid-column: 1 / -1; justify-self: start; }
+.portrait { display: grid; grid-template-columns: repeat(10, .25rem); grid-auto-rows: .25rem; padding: .25rem; background: #1c2029; border: 1px solid var(--line); }
+.portrait .px1 { background: var(--hair); }
+.portrait .px2 { background: #e0a273; }
+.portrait .px3 { background: #32222e; }
+.portrait .px4 { background: var(--cloth); }
+.scout { --hair: #57836b; --cloth: #86ae78; }
+.blueprint { --hair: #7b9cbc; --cloth: #557da5; }
+.spark { --hair: #be6951; --cloth: #f1ae62; }
+.quill { --hair: #a87caf; --cloth: #795f9b; }
+.section-heading { margin-bottom: .8rem; }
+.dashboard-grid, .fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.stack { display: grid; gap: 1rem; }
+.log { padding: .8rem; background: #1b1c29; color: #dbcab4; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; }
+dl > div { display: contents; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+label { display: grid; gap: .3rem; margin: .45rem 0; }
+input, select, textarea { width: 100%; padding: .55rem; color: #f2dfc3; border: 1px solid #80675b; background: #1c1c29; }
+textarea { min-height: 5rem; resize: vertical; }
+fieldset { min-width: 0; border: 1px solid var(--line); }
+.actions { display: flex; align-items: center; gap: 1rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .65rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead { color: var(--gold); }
+td p { margin: .35rem 0 0; }
+summary { padding: .45rem 0 .75rem; }
+summary .status { margin-left: .35rem; }
+.paths { overflow-wrap: anywhere; }
+@media (max-width: 1080px) { .agents { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 730px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { border-right: 0; border-bottom: 2px solid #4e4240; padding: .8rem; }
+  .brand { margin: .1rem .25rem .65rem; }
+  nav { display: flex; flex-wrap: wrap; }
+  nav button { padding: .38rem; font-size: .87rem; }
+  .local { padding-top: .6rem; }
+  .dashboard-grid, .brief { grid-template-columns: 1fr; }
+  .brief-details { border-left: 0; border-top: 1px solid var(--line); padding: .75rem 0 0; }
+}
+@media (max-width: 410px) {
+  .fields { grid-template-columns: 1fr; }
+  .agent { grid-template-columns: 1fr; }
+  dl { grid-template-columns: 1fr; }
+}
