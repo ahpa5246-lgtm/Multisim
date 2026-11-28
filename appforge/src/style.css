@@ -410,3 +410,20 @@ nav button[aria-current] .nav-icon { color: #ffe5af; }
   :is(.panel, .brief, .trading-card, .guild-heading, .guild-banner)::after { transition: none; }
   :is(.panel, .brief, .trading-card, .guild-heading, .guild-banner):hover::after { transform: rotate(var(--gear-angle, -14deg)); }
 }
+
+.workbench-preview { margin-top: 1rem; }
+.stage-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; list-style: none; padding: 0; }
+.stage-track li { display: grid; gap: .2rem; padding: .55rem; background: #17232b; border: 1px solid #785737; overflow-wrap: anywhere; }
+.stage-track [aria-current] { border-color: #e8b768; box-shadow: inset 0 -3px #b78142; }
+.preview-controls, .preview-readout { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.preview-controls a { color: #ffcf83; }
+.preview-controls [aria-pressed="true"] { border-color: #efbf70; background: #55391f; }
+.preview-circuit, .preview-baseline { margin: .8rem 0; padding: .8rem; border: 1px solid #896541; background: #17232b; }
+.preview-circuit { background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px); background-size: 16px 16px; }
+.preview-circuit svg { display: block; width: min(100%, 31rem); color: #efbe76; }
+.preview-circuit input { display: block; width: min(100%, 31rem); accent-color: #efbe76; }
+.preview-baseline img { display: block; width: 100%; height: auto; }
+.preview-baseline figcaption { padding-top: .5rem; }
+.preview-update { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dashboard-grid { align-items: start; }
+@media (max-width: 440px) { .stage-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

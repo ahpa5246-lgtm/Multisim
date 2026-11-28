@@ -191,3 +191,8 @@ The production build and all seven existing tests passed. Chromium verified desk
 - If the previously recommended Gemini 2.5 Flash model returns 404, AppForge checks Google's model catalog with the configured key and retries with a supported Flash Lite model from its allowlist. The execution log identifies the replacement.
 - `npm --prefix appforge test` passed all nine tests, including simulated 404 recovery and restart. `npm --prefix appforge run build` passed with Vite warnings about client directives and bundle size.
 - Next check: run Scout on Render using the configured key. The fixture does not establish live model access.
+
+### AppForge visual workbench
+
+- Added source and history links, workflow stage status, a recorded desktop screenshot, browser narration, and an interactive ideal RC illustration.
+- `npm --prefix appforge run build`, `npm --prefix appforge test` (9 tests), and `git diff --check` passed. The desktop application and solver are outside this change. Next check: open the deployed Command Center and try the preview and narration on the target browser.

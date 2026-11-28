@@ -14,6 +14,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
+import { WorkbenchPreview } from './WorkbenchPreview.tsx';
 import './style.css';
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
@@ -211,6 +212,14 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
       save={async (agent, preferences) => {
         await save({ ...data.mission, agents: { ...data.mission.agents, [agent]: { ...data.mission.agents[agent], preferences } } });
       }} />)}</div>
+    <Panel title="Workbench">
+      <p>AppForge runs on Render. The desktop source and development history are on GitHub.</p>
+      <div className="preview-controls">
+        <a href={`https://github.com/ahpa5246-lgtm/Multisim/tree/${data.inventory.branch}/prototype`}>Desktop source ↗</a>
+        <a href={`https://github.com/ahpa5246-lgtm/Multisim/commits/${data.inventory.branch}`}>Branch history ↗</a>
+      </div>
+      <WorkbenchPreview run={run} taskId={task?.id} />
+    </Panel>
     <div className="dashboard-grid">
       <Panel title="Engineering task">
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
