@@ -154,3 +154,24 @@ test('restarts paused Gemini workflow and resolves an unavailable legacy model f
     store.close();
   }
 });
+
+test('a mission on another GitHub repository receives its own brief and no unrelated audit', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    const mission = { ...initialMission, repository: 'https://github.com/example/notes', application: 'Notebook', objectives: 'Edit and export Markdown.', provider: 'OpenAI', model: 'test-model' };
+    store.saveMission(mission);
+    const task = store.listTasks()[0];
+    assert.equal(task?.expectedBehavior, mission.objectives);
+    const engine = workflow(store, async request => {
+      const context = JSON.parse(request.data);
+      assert.equal(context.repository, mission.repository);
+      assert.equal(context.projectEvidence, undefined);
+      return { output: 'Plan', verdict: 'accept' };
+    }, 'rules', { unrelated: true });
+    const run = await engine.advance(task.id, undefined);
+    assert.equal(run.stage, 'Blueprint');
+    store.saveMission({ ...mission, objectives: 'Build a calendar.' });
+    assert.equal(store.getRun(), undefined);
+    assert.notEqual(store.listTasks()[0].id, task.id);
+  } finally { store.close(); }
+});

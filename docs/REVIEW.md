@@ -202,3 +202,9 @@ The production build and all seven existing tests passed. Chromium verified desk
 - Replaced the existing desktop screenshot in the showcase with an explicit build-status view. Added original ideal RC waveform graphics and brass gallery details. The proposal workflow still receives existing workbench evidence.
 - Steamworks screenshot guidance informed the distinction between a concept and a runnable build. No third-party artwork was imported.
 - Checked with `npm --prefix appforge run build`, `npm --prefix appforge test`, and `git diff --check`. Next milestone: define the inputs and artifact destination for an independent build.
+
+### General AppForge missions
+
+- The hosted workflow takes the destination and feature brief from Mission Setup. Each changed brief gets its own task, and the prior run is archived. The seeded audit and circuit showcase are removed from the hosted dashboard and provider input.
+- Reproduced the missing task for a different GitHub repository, then verified the regression with `npm --prefix appforge test` (10 passed). The production build and `git diff --check` passed. No desktop or solver code changed.
+- The workflow remains proposal-only. Next milestone: isolated implementation, acceptance testing, and authorized artifact publishing.

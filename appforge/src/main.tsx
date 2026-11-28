@@ -201,8 +201,8 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
     <button type="button" onClick={() => setTickerPaused(value => !value)}>{tickerPaused ? 'Resume ticker' : 'Pause ticker'}</button>
     </div>
     <div className="brief">
-      <div><p className="eyebrow">Active project</p><h2>{data.mission.application}</h2><p>{data.mission.objectives}</p></div>
-      <div className="brief-details"><span>Development branch</span><code>{data.inventory.branch}</code><span>Audited revision</span><code>{data.inventory.baseline.slice(0, 7)}</code></div>
+      <div><p className="eyebrow">Active project</p><h2>{data.mission.application || "Set up a mission"}</h2><p>{data.mission.objectives}</p></div>
+      {data.mission.repository && <div className="brief-details"><span>Target repository</span><a href={data.mission.repository}>{data.mission.repository}</a></div>}
     </div>
     <h2 className="section-heading">Guild roster</h2>
     <div className="agents">{roles.map(role => <AgentCard key={role} role={role}
@@ -213,16 +213,12 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         await save({ ...data.mission, agents: { ...data.mission.agents, [agent]: { ...data.mission.agents[agent], preferences } } });
       }} />)}</div>
     <Panel title="Workbench">
-      <p>This gallery shows AppForge concepts and build status. The current mission still uses the existing workbench as a reference.</p>
-      <div className="preview-controls">
-        <a href={`https://github.com/ahpa5246-lgtm/Multisim/tree/${data.inventory.branch}/prototype`}>Reference source ↗</a>
-        <a href={`https://github.com/ahpa5246-lgtm/Multisim/commits/${data.inventory.branch}`}>Branch history ↗</a>
-      </div>
-      <WorkbenchPreview run={run} taskId={task?.id} />
+      <WorkbenchPreview run={run} />
     </Panel>
     <div className="dashboard-grid">
       <Panel title="Engineering task">
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
+        {!task && <p>Add a repository, application name, and brief in Mission Setup.</p>}
         {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
           {!run && <p>Starting sends task and audit context to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
@@ -300,7 +296,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
 function Reports({ data }: { data: GuildSnapshot }) {
   return <div className="stack">
     <Panel title="Task roadmap">{data.tasks.map(task => <details key={task.id}>
-      <summary><code>{task.id}</code> {task.feature} <span className="status">{task.status}</span></summary>
+      <summary>{task.feature} <span className="status">{task.status}</span></summary>
       <p>{task.expectedBehavior}</p>
       <h3>Acceptance criteria</h3><ul>{task.acceptance.map(item => <li key={item}>{item}</li>)}</ul>
       <h3>Tests</h3><ul>{task.requiredTests.map(item => <li key={item}>{item}</li>)}</ul>
@@ -308,20 +304,7 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
-    <Panel title="Feature inventory">
-      <div className="table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">Status</th><th scope="col">Evidence and limits</th></tr></thead>
-        <tbody>{data.inventory.features.map(feature => <tr key={feature.id}>
-          <th scope="row">{feature.feature}</th><td>{feature.status}</td><td>{feature.evidence}<p className="subtle">{feature.next}</p></td>
-        </tr>)}</tbody></table></div>
-    </Panel>
-    <Panel title="Repository architecture and licenses">
-      <dl>{data.inventory.surfaces.map(surface => <div key={surface.path}><dt><code>{surface.path}</code></dt><dd>{surface.role}{surface.revision && ` · ${surface.revision.slice(0, 7)}`}</dd></div>)}</dl>
-      <p>GPL-2.0-or-later for repository additions and pinned Qucs-S. The workbench invokes separately installed ngspice and preserves the ISC metadata decoder notice.</p>
-    </Panel>
-    <Panel title="Git and CI evidence">
-      <p>Local branch <code>{data.inventory.branch}</code></p>
-      <ul>{data.inventory.evidence.map(evidence => <li key={evidence.url}><a href={evidence.url}>{evidence.label}</a> · {evidence.result}</li>)}</ul>
-    </Panel>
+    <Panel title="Build evidence"><p>No generated artifacts or test results are available.</p></Panel>
   </div>;
 }
 

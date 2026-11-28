@@ -41,7 +41,6 @@ export type Inventory = {
 export type GuildSnapshot = {
   mission: Mission;
   tasks: Task[];
-  inventory: Inventory;
   instructions: string;
   run?: GuildRun;
   providerConfigured?: boolean;

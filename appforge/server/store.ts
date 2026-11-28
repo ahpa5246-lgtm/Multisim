@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { roles, taskStatuses } from '../src/contracts.ts';
 import type { AgentPreference, GuildRun, Mission, Role, Task } from '../src/contracts.ts';
@@ -88,6 +89,7 @@ function validateTasks(tasks: readonly Task[]): void {
 
 export function openStore(path: string, tasks: readonly Task[]) {
   validateTasks(tasks);
+  const generic = tasks.length === 0;
   const db = new DatabaseSync(path);
   try {
     db.exec(`
@@ -99,9 +101,23 @@ export function openStore(path: string, tasks: readonly Task[]) {
         revision INTEGER NOT NULL,
         data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS mission_run_archive (data TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS mission_task (id INTEGER PRIMARY KEY CHECK (id = 1), task_id TEXT NOT NULL);
       BEGIN IMMEDIATE;
     `);
     db.prepare('INSERT OR IGNORE INTO mission VALUES (1, ?)').run(JSON.stringify(initialMission));
+    if (generic) {
+      const existing = JSON.parse(String(db.prepare('SELECT data FROM mission WHERE id = 1').get()?.data)) as Mission;
+      if (existing.repository === initialMission.repository && existing.application === initialMission.application &&
+          existing.objectives === initialMission.objectives) {
+        const blank = { ...existing, repository: '', application: '', objectives: '' };
+        db.prepare('UPDATE mission SET data = ? WHERE id = 1').run(JSON.stringify(blank));
+      }
+      const created = db.prepare('INSERT OR IGNORE INTO mission_task VALUES (1, ?)').run(randomUUID());
+      if (created.changes) {
+        db.exec('INSERT INTO mission_run_archive SELECT data FROM guild_run; DELETE FROM guild_run;');
+      }
+    }
     const seed = db.prepare('INSERT OR IGNORE INTO tasks VALUES (?, ?)');
     for (const task of tasks) seed.run(task.id, JSON.stringify(task));
     db.exec('COMMIT');
@@ -115,10 +131,33 @@ export function openStore(path: string, tasks: readonly Task[]) {
     },
     saveMission(input: unknown): Mission {
       const mission = validateMission(input);
-      db.prepare('UPDATE mission SET data = ? WHERE id = 1').run(JSON.stringify(mission));
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const old = this.getMission();
+        if (generic && (old.repository !== mission.repository || old.application !== mission.application ||
+            old.objectives !== mission.objectives)) {
+          if (this.getRun()?.status === 'working') throw new Error('Wait for the active stage before changing the project brief.');
+          db.exec('INSERT INTO mission_run_archive SELECT data FROM guild_run; DELETE FROM guild_run;');
+          db.prepare('UPDATE mission_task SET task_id = ? WHERE id = 1').run(randomUUID());
+        }
+        db.prepare('UPDATE mission SET data = ? WHERE id = 1').run(JSON.stringify(mission));
+        db.exec('COMMIT');
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
       return mission;
     },
     listTasks(): Task[] {
+      if (generic) {
+        const mission = this.getMission();
+        if (!mission.repository || !mission.application || !mission.objectives) return [];
+        return [{
+          id: String(db.prepare('SELECT task_id FROM mission_task WHERE id = 1').get()?.task_id),
+          feature: mission.application, expectedBehavior: mission.objectives,
+          acceptance: [], requiredTests: [], dependencies: [], files: [], status: 'planned', verification: [],
+        }];
+      }
       return db.prepare('SELECT data FROM tasks ORDER BY id').all().map(row => JSON.parse(String(row.data)) as Task);
     },
     getRun(): GuildRun | undefined {
