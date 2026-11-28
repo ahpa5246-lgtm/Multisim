@@ -1,3 +1,4 @@
+import { generateProject, reviewProject } from './project-agent.ts';
 import { compactEvents, compactInventory, compactReferences, compactResearch } from './local-context.ts';
 import { scoutInventoryInstructions, type PrepareToolInventory } from './inventory.ts';
 import type { DiscoverTarget } from './references.ts';
@@ -329,6 +330,34 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     return run;
   }
 
+  async function buildProject(taskId: string, revision: number | undefined): Promise<GuildRun> {
+    let run = store.getRun();
+    if (active || (run && (run.taskId !== taskId || run.revision !== revision))) throw new Error('Run changed or busy.');
+    if (!run) run = await advance(taskId, revision);
+    if (run.applicationArtifact || run.applicationCandidate) throw new Error('Restart the mission before switching from HTML to project mode.');
+    while (run.status === 'ready' && ['Scout', 'Blueprint', 'Spark'].includes(run.stage) || run.status === 'approval') {
+      run = run.status === 'approval' ? approve(taskId, run.revision, true) : await advance(taskId, run.revision);
+    }
+    if (run.stage !== 'Quill' || !['ready', 'paused', 'reviewed'].includes(run.status)) return run;
+    const mission = store.getMission();
+    const call = ensureProvider(mission);
+    active = true;
+    try {
+      const research = { repository: run.research, references: run.targetReferences, inventory: run.toolInventory, decisions: run.events.filter(e => e.kind === 'completed').map(e => ({stage: e.stage, detail: e.detail})) };
+      for (let attempt = 0; attempt <= mission.retryLimit; attempt++) {
+        if (run.projectReview?.verdict === 'accept') return run;
+        checkBudget(run, mission);
+        const generated = await generateProject(call, mission, research, run.projectCandidate, run.projectReview?.feedback);
+        run = save(run, {projectCandidate: generated.project, projectReview: undefined, status: 'ready'}, {kind: 'artifact', detail: 'Multi-file project generated; execution not verified.', usage: generated.usage});
+        checkBudget(run, mission);
+        const review = await reviewProject(call, mission, generated.project, research);
+        run = save(run, {projectReview: {digest: review.digest, verdict: review.verdict, feedback: review.feedback}, status: review.verdict === 'accept' ? 'reviewed' : 'paused'}, {kind: review.verdict === 'accept' ? 'completed' : 'failed', detail: review.feedback, usage: review.usage});
+        if (review.verdict === 'accept') return run;
+      }
+      return run;
+    } finally { active = false; }
+  }
+
   function saveMission(input: unknown) {
     if (active) throw new Error('Wait for the active operation before changing mission settings.');
     return store.saveMission(input);
@@ -352,5 +381,5 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     return next;
   }
 
-  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication, buildAndPublishApplication };
+  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication, buildAndPublishApplication, buildProject };
 }
