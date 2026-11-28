@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import scoutArt from './assets/pixel-art/scout.png';
+import blueprintArt from './assets/pixel-art/blueprint.png';
+import sparkArt from './assets/pixel-art/spark.png';
+import quillArt from './assets/pixel-art/quill.png';
+import missionArt from './assets/pixel-art/mission.png';
+import blueprintsArt from './assets/pixel-art/blueprints.png';
+import memoryArt from './assets/pixel-art/memory.png';
+import courierArt from './assets/pixel-art/courier.png';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Marquee } from './components/ui/marquee.tsx';
 import { InteractiveHoverButton } from './components/ui/interactive-hover-button.tsx';
@@ -12,17 +20,19 @@ const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Me
 type Section = typeof sections[number];
 const icons = ['◇', '⚙', '▤', '▣', '✉'];
 const titles: Record<Role, string> = { Scout: 'Researcher', Blueprint: 'Architect', Spark: 'Developer', Quill: 'Auditor' };
-const portraits: Record<Role, string[]> = {
-  Scout: ['0001111000','0011111100','0112211110','0122222110','0123232110','0122222110','0114444110','0144114410','1441144141','4441144144'],
-  Blueprint: ['0001111000','0011111100','0122222110','0122222110','0123332110','0122222100','0014441000','0141444100','1444114440','4444114444'],
-  Spark: ['0000110000','0011111000','0111111100','0122222110','0123232110','0122222100','0014441000','0141414100','1441114440','4441114444'],
-  Quill: ['0001111000','0011111100','0111111110','0112221110','0123232110','0122222100','0114441100','0144144110','1444144440','4444144444'],
+const portraits: Record<Role, string> = {
+  Scout: scoutArt, Blueprint: blueprintArt, Spark: sparkArt, Quill: quillArt,
 };
+const sectionArt: Partial<Record<Section, string>> = {
+  'Mission Setup': missionArt,
+  'Blueprints & Reports': blueprintsArt,
+  'Memory Vault': memoryArt,
+  'Courier & Alerts': courierArt,
+};
+const BackgroundCubesGrid = lazy(() => import('./components/ui/background-cubes-grid.tsx'));
 
 function Portrait({ role }: { role: Role }) {
-  return <div className={`portrait ${role.toLowerCase()}`} aria-hidden="true">
-    {portraits[role].join('').split('').map((color, index) => <i className={`px${color}`} key={index} />)}
-  </div>;
+  return <img className="portrait" src={portraits[role]} width={64} height={80} alt="" />;
 }
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
@@ -177,6 +187,10 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
   }
   return <>
     <div className="guild-banner" aria-hidden="true">
+      <div className="landscape-ripples"><Suspense fallback={null}>
+        <BackgroundCubesGrid cellSize={26} amplitude={.28} idleRipples idleDelay={2.5}
+          topColor="#313431" leftColor="#2d312e" rightColor="#3b3830" glowColor="#d5a56d" glow={.65} />
+      </Suspense></div>
       <div className="banner-medallion">✦</div>
     </div>
     <div className="guild-ticker" data-paused={tickerPaused}>
@@ -385,14 +399,18 @@ function App() {
     } finally { setAdvancing(false); }
   }
 
-  const sectionContent = <>
-    <header><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></header>
+  const illustration = sectionArt[section];
+  const sectionContent = <div className={`guild-section guild-section-${sections.indexOf(section)}`}>
+    <header className="guild-heading">
+      <div><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></div>
+      {illustration && <img src={illustration} width={192} height={96} alt="" />}
+    </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
     {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
     {data && section === 'Blueprints & Reports' && <Reports data={data} />}
     {data && section === 'Memory Vault' && <Memory />}
     {data && section === 'Courier & Alerts' && <Courier />}
-  </>;
+  </div>;
 
   return <div className="shell">
     <a className="skip" href="#content">Skip to content</a>
