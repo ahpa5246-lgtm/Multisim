@@ -80,3 +80,13 @@ findings. Search results are leads and may describe different releases.
 
 For a verifier implementation that runs trusted browser acceptance suites in
 Docker, see [the browser acceptance worker](verifier/README.md).
+
+### Scout tool inventory
+
+Scout records named controls and components with their observable workflows.
+Each entry can point to a discovered repository and a source path supported by
+the research. AppForge checks the repository name and recorded commit before
+retrieving a bounded text excerpt from GitHub. Unmapped tools and missing
+excerpts appear as gaps in **Blueprints & Reports**. Blueprint, Spark, Quill,
+and Aegis receive the inventory as research evidence. This step does not clone
+or execute upstream projects.

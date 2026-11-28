@@ -326,6 +326,19 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <p>{task.verification.length ? task.verification.join(' · ') : 'Verification pending.'}</p>
       <ul className="paths">{task.files.map(file => <li key={file}><code>{file}</code></li>)}</ul>
     </details>)}</Panel>
+    {data.run?.toolInventory && <Panel title="Scout tool and component inventory">
+      <p>{data.run.toolInventory.summary}</p>
+      {!data.run.toolInventory.tools.length && <p>No tools were identified in the available evidence.</p>}
+      <ul>{data.run.toolInventory.tools.map((tool, index) => <li key={index}>
+        <strong>{tool.name}</strong><p>{tool.workflow}</p>
+        {tool.repository ? <p>
+          <a href={tool.repository.url}>{tool.repository.name}</a> · Reported license: {tool.repository.reportedLicense}
+          {tool.repository.revision && <> · Revision <code>{tool.repository.revision.slice(0, 12)}</code></>}
+        </p> : <p>No matching repository candidate.</p>}
+        {tool.source && <p><a href={tool.source.url}>{tool.source.path}</a> · {tool.source.excerpt
+          ? 'Source excerpt retrieved' : 'Source excerpt unavailable'}</p>}
+      </li>)}</ul>
+    </Panel>}
     {data.run?.targetReferences && <Panel title="Published target references">
       <p>Search queries: {data.run.targetReferences.queries.join(' · ')}</p>
       {data.run.targetReferences.issues.map(issue => <p key={issue}>{issue}</p>)}

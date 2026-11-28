@@ -65,6 +65,15 @@ export type RepositoryResearch = {
   candidates: { name: string; url: string; reportedLicense: string; description: string;
     branch: string; pushedAt: string; stars: number; documentation?: string; revision?: string; rootEntries?: string[] }[];
 };
+export type ToolInventory = {
+  summary: string;
+  tools: {
+    name: string;
+    workflow: string;
+    repository?: { name: string; url: string; revision?: string; reportedLicense: string };
+    source?: { path: string; url: string; excerpt?: string };
+  }[];
+};
 export type TargetReferences = {
   queries: string[];
   sources: { title: string; url: string; excerpt: string }[];
@@ -94,6 +103,7 @@ export type GuildRun = {
   events: RunEvent[];
   research?: RepositoryResearch;
   targetReferences?: TargetReferences;
+  toolInventory?: ToolInventory;
   finalReviews?: FinalReview[];
   attemptStart?: number;
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };

@@ -278,3 +278,10 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - The 19 existing AppForge tests and two verifier unit tests passed. A host Chromium run exercised the runner with the trusted manual Control Studio example: all 101 SciPy reference samples passed, an unstable model could not export, and a deliberately doubled response failed the numeric check.
 - Local Docker deployment is blocked: the first image build ran out of disk and its temporary layers were removed. The smaller image build hit dependency retrieval issues, and the local Docker daemon reports no cgroup driver. The separate GitHub workflow tests the full authenticated worker on a runner with resource controls.
 - No live model credentials or hosted session were available, so no agent-generated MATLAB-compatible workbench was produced. Next check: verify the worker in CI and connect it to a deployed AppForge mission with a trusted reference suite.
+
+### Pinned interface component handoff
+
+- Scout now produces a structured inventory of tools and workflows. AppForge resolves repository names against discovery results, retrieves bounded source excerpts at pinned commits, and passes the inventory to planning, generation, and final review.
+- A local MATLAB study used live web and GitHub requests to retrieve four Octave source excerpts for the editor, file browser, console, and variable workspace. A fixture supplied the mappings and model replies. Blueprint, Spark, and Quill received the evidence. Chromium verified all four entries in the report.
+- [Report screenshot](evidence/appforge-interface-inventory/scout-inventory.png) and [source locations](evidence/appforge-interface-inventory/matlab-octave.json) record the result.
+- All 21 AppForge tests, the production build, and the diff check passed. No upstream checkout was built or modified, and no MATLAB-like application was generated. Next step: a vetted source checkout and development worker for multi-file application builds.

@@ -1,0 +1,70 @@
+{
+  "execution": "Local AppForge with live GitHub and web retrieval. The tool mapping and agent replies were supplied by a test fixture.",
+  "tools": [
+    {
+      "name": "Script editor",
+      "workflow": "Open and edit a script.",
+      "repository": {
+        "name": "gnu-octave/octave",
+        "url": "https://github.com/gnu-octave/octave",
+        "revision": "e305940edbbfc370b2dce0284f35ca37056caecd",
+        "reportedLicense": "GPL-3.0"
+      },
+      "source": {
+        "path": "liboctgui/src/m-editor/file-editor.h",
+        "url": "https://github.com/gnu-octave/octave/blob/e305940edbbfc370b2dce0284f35ca37056caecd/liboctgui/src/m-editor/file-editor.h",
+        "retrievedCharacters": 1800
+      }
+    },
+    {
+      "name": "File browser",
+      "workflow": "Browse and select project files.",
+      "repository": {
+        "name": "gnu-octave/octave",
+        "url": "https://github.com/gnu-octave/octave",
+        "revision": "e305940edbbfc370b2dce0284f35ca37056caecd",
+        "reportedLicense": "GPL-3.0"
+      },
+      "source": {
+        "path": "liboctgui/src/files-dock-widget.h",
+        "url": "https://github.com/gnu-octave/octave/blob/e305940edbbfc370b2dce0284f35ca37056caecd/liboctgui/src/files-dock-widget.h",
+        "retrievedCharacters": 1800
+      }
+    },
+    {
+      "name": "Command console",
+      "workflow": "Enter a command and inspect output.",
+      "repository": {
+        "name": "gnu-octave/octave",
+        "url": "https://github.com/gnu-octave/octave",
+        "revision": "e305940edbbfc370b2dce0284f35ca37056caecd",
+        "reportedLicense": "GPL-3.0"
+      },
+      "source": {
+        "path": "liboctgui/src/terminal-dock-widget.h",
+        "url": "https://github.com/gnu-octave/octave/blob/e305940edbbfc370b2dce0284f35ca37056caecd/liboctgui/src/terminal-dock-widget.h",
+        "retrievedCharacters": 1800
+      }
+    },
+    {
+      "name": "Variable workspace",
+      "workflow": "Inspect variables in the current session.",
+      "repository": {
+        "name": "gnu-octave/octave",
+        "url": "https://github.com/gnu-octave/octave",
+        "revision": "e305940edbbfc370b2dce0284f35ca37056caecd",
+        "reportedLicense": "GPL-3.0"
+      },
+      "source": {
+        "path": "liboctgui/src/workspace-view.h",
+        "url": "https://github.com/gnu-octave/octave/blob/e305940edbbfc370b2dce0284f35ca37056caecd/liboctgui/src/workspace-view.h",
+        "retrievedCharacters": 1800
+      }
+    }
+  ],
+  "receivedBy": [
+    "Blueprint",
+    "Spark",
+    "Quill"
+  ]
+}
