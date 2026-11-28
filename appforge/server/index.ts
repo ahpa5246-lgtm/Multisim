@@ -83,7 +83,7 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -106,9 +106,9 @@ const server = createServer(async (request, response) => {
           if (revision === undefined) return send(400, { error: 'Publishing requires the current run revision.' });
           return send(200, await engine.publish(taskId, revision));
         }
-        if (request.url === '/api/run/generate') {
+        if (request.url === '/api/run/generate' || request.url === '/api/run/generate-application') {
           if (revision === undefined) return send(400, { error: 'Generation requires the current run revision.' });
-          return send(200, await engine.generate(taskId, revision));
+          return send(200, await engine.generate(taskId, revision, request.url.endsWith('-application') ? 'application' : 'agreement'));
         }
         if (request.url === '/api/run/restart') {
           if (revision === undefined) return send(400, { error: 'Restart requires the current run revision.' });

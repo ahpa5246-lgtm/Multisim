@@ -63,6 +63,7 @@ export type GuildRun = {
   retries: number;
   revision: number;
   events: RunEvent[];
+  applicationArtifact?: { html: string };
   artifact?: { markdown: string; publication?: { branch: string; url: string } };
 };
 

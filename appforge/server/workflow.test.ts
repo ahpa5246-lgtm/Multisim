@@ -207,3 +207,31 @@ test('a reviewed mission can draft and publish a commitment agreement', async ()
     await assert.rejects(() => engine.publish(task.id, published.revision), /already/);
   } finally { store.close(); }
 });
+
+test('browser application generation is review gated and preserves the agreement', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    store.saveMission({ ...initialMission, repository: 'https://github.com/example/lab',
+      application: 'Numerical workbench', objectives: 'Multiply compatible matrices in the browser.',
+      provider: 'OpenAI', model: 'fixture' });
+    const [task] = store.listTasks();
+    const html = '<!doctype html><html><head><title>Lab</title></head><body><button>Multiply</button></body></html>';
+    const markdown = '# Agreement\n\nReview the workbench.';
+    const engine = workflow(store, async ({ instructions }) => ({
+      output: instructions.includes('standalone browser application') ? html
+        : instructions.includes('Return only Markdown') ? markdown : 'Reviewed plan.',
+      verdict: 'accept',
+    }), 'rules', undefined);
+    await assert.rejects(() => engine.generate(task.id, 0, 'application'), /reviewed/);
+    let run = await engine.advance(task.id, undefined);
+    run = await engine.advance(task.id, run.revision);
+    run = engine.approve(task.id, run.revision);
+    run = await engine.advance(task.id, run.revision);
+    run = await engine.advance(task.id, run.revision);
+    run = await engine.generate(task.id, run.revision);
+    run = await engine.generate(task.id, run.revision, 'application');
+    assert.equal(store.getRun()?.applicationArtifact?.html, html);
+    assert.equal(run.artifact?.markdown, markdown);
+    await assert.rejects(() => engine.generate(task.id, run.revision, 'application'), /already/);
+  } finally { store.close(); }
+});

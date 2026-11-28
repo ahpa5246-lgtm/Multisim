@@ -221,3 +221,8 @@ The production build and all seven existing tests passed. Chromium verified desk
 - Configure a fine-grained `APPFORGE_GITHUB_TOKEN` on the server for the intended repository with Contents read/write. No token is transmitted to the browser.
 - `npm --prefix appforge test` passed 12 tests, including simulated publishing and GitHub request checks. `npm --prefix appforge run build` and `git diff --check` passed. Local Chromium captured the sample draft and publishing control.
 - Next check: deploy and publish one approved agreement with a real model and a token for a test repository.
+
+### Browser application output
+
+- Reviewed missions can generate and download a standalone HTML application independently of the agreement artifact. Generated code remains unverified and is not executed by AppForge.
+- All 13 server tests, the production build, and the diff check passed. The new test uses a fixture provider. Next: verify live provider output against a bounded numerical workbench brief and compare behavior to its acceptance criteria.

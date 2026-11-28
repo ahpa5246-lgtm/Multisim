@@ -238,6 +238,9 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           </>}
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
+          {run?.status === 'reviewed' && !run.applicationArtifact &&
+            <button type="button" disabled={pending || !data.providerConfigured}
+              onClick={() => void submit('generate-application', task.id)}>Generate browser application</button>}
           {run?.status === 'reviewed' && !run.artifact?.markdown &&
             <button type="button" disabled={pending || !data.providerConfigured}
               onClick={() => void submit('generate', task.id)}>{pending ? 'Generating…' : 'Generate agreement'}</button>}
