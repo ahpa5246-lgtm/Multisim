@@ -247,7 +247,7 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
 }
 
 .guild-banner { position: relative; isolation: isolate; }
-.guild-cubes { position: absolute; inset: 0; overflow: hidden; opacity: .43; mix-blend-mode: screen; mask-image: linear-gradient(#000, transparent 92%); }
+.guild-cubes { position: absolute; inset: 0; overflow: hidden; opacity: .74; mix-blend-mode: screen; mask-image: linear-gradient(105deg, #000 8%, #000b 42%, transparent 86%); }
 .banner-medallion { z-index: 1; }
 .guild-marquee { --duration: 34s; color: var(--gold); max-width: 54rem; margin: 0 auto 1rem; }
 .guild-marquee > div { min-width: 100%; }
@@ -262,7 +262,7 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
 .agent-dialog::backdrop { background: #080f17e8; backdrop-filter: blur(5px); animation: backdrop-in 230ms ease-out; }
 body:has(.agent-dialog[open]) { overflow: hidden; }
 .agent-dossier {
-  width: min(100%, 900px); min-height: min(80dvh, 740px); align-self: center;
+  width: min(100%, 1120px); min-height: 88dvh; align-self: center;
   border: 4px double var(--gold); background: #252321;
   box-shadow: 0 0 55px #e6ad6d57, inset 0 0 0 2px #775538;
 }
@@ -281,7 +281,7 @@ body:has(.agent-dialog[open]) { overflow: hidden; }
 .dossier-content textarea { min-height: 6rem; }
 .dossier-content [role=status]:empty { display: none; }
 .guild-action { min-height: 2.75rem; padding-inline: 1.25rem; }
-.dossier-sparks { pointer-events: none; position: absolute; inset: 0; z-index: -1; }
+.dossier-sparks { pointer-events: none; position: absolute; inset: 0; z-index: 1; }
 .dossier-sparks i { position: absolute; bottom: 3%; width: 4px; height: 4px; background: #ffe09a; box-shadow: 0 0 12px #ffaa52; opacity: 0; animation: guild-spark 1.1s ease-out both; }
 @keyframes guild-spark { 25% { opacity: .95; } to { transform: translate(24px,-145px) rotate(120deg); opacity: 0; } }
 @keyframes backdrop-in { from { opacity: 0; } }
@@ -289,7 +289,7 @@ body:has(.agent-dialog[open]) { overflow: hidden; }
   .guild-marquee > div, .agent-dialog::backdrop, .dossier-sparks i { animation: none; }
   .guild-marquee > div { flex-wrap: wrap; }
   .guild-marquee > div[aria-hidden] { display: none; }
-  .guild-cubes { display: none; }
+  .guild-cubes::before { animation: none; }
   .guild-action * { transition: none; }
 }
 .guild-ticker { display: flex; align-items: center; gap: .5rem; max-width: 55rem; margin: 0 auto 1rem; }
@@ -298,3 +298,19 @@ body:has(.agent-dialog[open]) { overflow: hidden; }
 .guild-ticker[data-paused=true] .guild-marquee > div,
 .guild-ticker:focus-within .guild-marquee > div { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .guild-ticker > button { display: none; } }
+
+.guild-cubes::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    conic-gradient(from 30deg at 50% 70%, #967045 60deg, #3e392c 0 180deg, #544b35 0 240deg, #967045 0)
+    0 0 / 38px 42px;
+  opacity: .5;
+  animation: cube-fallback-glow 3.6s ease-in-out infinite alternate;
+}
+.guild-cubes:has(canvas[data-ready])::before { display: none; }
+@keyframes cube-fallback-glow { to { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) {
+  .guild-cubes::before { animation: none; }
+}

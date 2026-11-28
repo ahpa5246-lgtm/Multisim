@@ -428,8 +428,11 @@ export default function BackgroundCubesGrid({
       glowColor,
       glow,
     });
+    const canvas = canvasRef.current;
+    canvas.dataset.ready = "";
     updateRef.current = update;
     return () => {
+      delete canvas.dataset.ready;
       updateRef.current = null;
       dispose();
     };
@@ -444,7 +447,6 @@ export default function BackgroundCubesGrid({
       ref={containerRef}
       aria-hidden
       className={cn("absolute inset-0 overflow-hidden", className)}
-      style={{ backgroundColor: topColor }}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
     </div>

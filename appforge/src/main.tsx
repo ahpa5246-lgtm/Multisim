@@ -48,20 +48,40 @@ function AgentCard({ role, status, preference, save }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const hover = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const dismiss = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hoverPreview = useRef(false);
+  const openedAt = useRef(0);
   const reduceMotion = useReducedMotion();
-  useEffect(() => () => clearTimeout(hover.current), []);
+  useEffect(() => () => {
+    clearTimeout(hover.current);
+    clearTimeout(dismiss.current);
+  }, []);
 
-  function open() {
+  function cancelDismissal() {
+    clearTimeout(dismiss.current);
+    dismiss.current = undefined;
+  }
+
+  function scheduleDismissal() {
+    if (!hoverPreview.current || dismiss.current) return;
+    // An expanding card can briefly leave the pointer behind on its way to center.
+    const delay = Math.max(140, 550 - (performance.now() - openedAt.current));
+    dismiss.current = setTimeout(() => dialog.current?.close(), delay);
+  }
+
+  function open(fromHover = false) {
     clearTimeout(hover.current);
     hover.current = undefined;
     if (!dialog.current || dialog.current.open || !trigger.current) return;
+    hoverPreview.current = fromHover;
+    openedAt.current = performance.now();
     setOrigin(trigger.current.getBoundingClientRect());
     dialog.current.showModal();
   }
 
   function scheduleHover(pointerType: string) {
     if (pointerType !== 'mouse' || hover.current || dialog.current?.open) return;
-    hover.current = setTimeout(open, 420);
+    hover.current = setTimeout(() => open(true), 280);
   }
   const [draft, setDraft] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -83,7 +103,7 @@ function AgentCard({ role, status, preference, save }: {
   }
   return <article className={`agent trading-card ${role.toLowerCase()}`}>
     <button ref={trigger} type="button" className="card-face" aria-haspopup="dialog" aria-controls={id}
-      onClick={open} onPointerMove={event => scheduleHover(event.pointerType)}
+      onClick={() => open()} onPointerMove={event => scheduleHover(event.pointerType)}
       onPointerLeave={() => { clearTimeout(hover.current); hover.current = undefined; }}>
       <Portrait role={role} />
       <strong>{role}</strong>
@@ -91,17 +111,28 @@ function AgentCard({ role, status, preference, save }: {
       <small>{titles[role]} · {status}</small>
     </button>
     <dialog ref={dialog} id={id} className={`agent-dialog ${role.toLowerCase()}`} aria-label={`${role} agent card`}
-      onClose={() => { setOrigin(undefined); trigger.current?.focus(); }}
+      onClose={() => {
+        cancelDismissal();
+        hoverPreview.current = false;
+        setOrigin(undefined);
+        trigger.current?.focus();
+      }}
+      onPointerMove={event => {
+        if (event.pointerType !== 'mouse') return;
+        if (event.target === event.currentTarget) scheduleDismissal();
+        else cancelDismissal();
+      }}
+      onPointerLeave={scheduleDismissal}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      {origin && <motion.div className="agent-dossier"
+      {origin && <motion.div className="agent-dossier" onPointerEnter={cancelDismissal} onPointerLeave={scheduleDismissal}
         initial={reduceMotion ? false : {
           x: origin.x + origin.width / 2 - window.innerWidth / 2,
           y: origin.y + origin.height / 2 - window.innerHeight / 2,
-          scale: Math.min(.8, origin.width / Math.min(window.innerWidth - 24, 900)),
+          scale: Math.min(.8, origin.width / Math.min(window.innerWidth - 24, 1120)),
           opacity: .65,
         }}
         animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 190, damping: 24 }}>
+        transition={{ type: 'spring', stiffness: 150, damping: 20 }}>
         <header className="dossier-header">
           <button type="button" className="dossier-close" onClick={() => dialog.current?.close()} autoFocus aria-label="Close agent card">×</button>
           <Portrait role={role} />
@@ -149,7 +180,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
   return <>
     <div className="guild-banner" aria-hidden="true">
       <div className="guild-cubes"><Suspense fallback={null}><BackgroundCubesGrid
-        cellSize={34} idleRipples topColor="#26393e" leftColor="#162a32" rightColor="#3a4443" glowColor="#eeb46e"
+        cellSize={38} amplitude={0.8} glow={1.5} idleRipples idleDelay={0.8} topColor="#253437" leftColor="#111e27" rightColor="#705131" glowColor="#ffc478"
       /></Suspense></div>
       <div className="banner-medallion">✦</div>
     </div>
