@@ -292,3 +292,9 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - `npm --prefix appforge test` passed all 26 tests. `npm --prefix appforge run build` and `git diff --check` passed.
 - [Live local run evidence](evidence/appforge-local-model/numerical-workbench-run.json) records real Qwen3 model output and token counts. Scout produced an inventory. Quill rejected the proposed standalone implementation twice, and Blueprint completed the escalation. The run paused without generating or publishing an application. No MATLAB equivalent was tested.
 - Next bounded milestone: allow an isolated source-project build to integrate a vetted runtime instead of requiring a single standalone HTML file.
+
+### Candidate review for automatic application builds
+
+- The automatic path now asks Spark to generate HTML before Quill's review. Quill receives the exact candidate; a rejected candidate and its review feedback are supplied to the next generation attempt.
+- The reviewed artifact is saved only when Quill accepts that candidate. Existing independent verification and publication rules still apply.
+- The AppForge tests and production build passed. Candidate revision was exercised with a fixture model; no live numerical workbench was generated in this check.

@@ -360,7 +360,13 @@ test('automatic build runs Blueprint escalation after Quill exhausts retries', a
     store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'test-model', retryLimit: 0 });
     const calls: string[] = [];
     const engine = workflow(store, async ({ data, instructions }) => {
-      const { role } = JSON.parse(data);
+      const input = JSON.parse(data);
+      if (instructions.includes('standalone browser application')) {
+        assert.ok(!calls.includes('Quill'));
+        return { output: '<!doctype html><html><body>Candidate</body></html>', verdict: 'accept' };
+      }
+      const { role } = input;
+      if (role === 'Quill') assert.match(input.applicationSource ?? '', /Candidate/);
       calls.push(role);
       return { output: instructions.includes('after retry exhaustion') ? 'A new implementation approach is needed.' : 'Stage response.',
         verdict: role === 'Quill' ? 'revise' : 'accept' };
@@ -369,6 +375,36 @@ test('automatic build runs Blueprint escalation after Quill exhausts retries', a
     assert.deepEqual(calls, ['Scout', 'Blueprint', 'Spark', 'Quill', 'Blueprint']);
     assert.equal(run.stage, 'Escalation');
     assert.equal(run.status, 'paused');
+    assert.equal(run.applicationArtifact, undefined);
     assert.equal(run.events.at(-1)?.detail, 'A new implementation approach is needed.');
+  } finally { store.close(); }
+});
+
+test('automatic build revises the rejected HTML and promotes only the accepted replacement', async () => {
+  const store = openStore(':memory:', [task]);
+  try {
+    store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'fixture', retryLimit: 1 });
+    const invalid = '<!doctype html><html><body>First draft</body></html>';
+    const fixed = '<!doctype html><html><body>Fixed draft</body></html>';
+    let reviews = 0;
+    const engine = workflow(store, async ({ data, instructions }) => {
+      const input = JSON.parse(data);
+      if (instructions.includes('standalone browser application')) {
+        if (!reviews) return { verdict: 'accept', output: invalid };
+        assert.equal(input.previousApplication, invalid);
+        assert.equal(input.reviewFeedback, 'The Run action is missing.');
+        return { verdict: 'accept', output: fixed };
+      }
+      if (input.role === 'Quill') {
+        assert.equal(store.getRun()?.applicationArtifact, undefined);
+        assert.equal(input.applicationSource, reviews++ ? fixed : invalid);
+        if (reviews === 1) return { verdict: 'revise', output: 'The Run action is missing.' };
+      }
+      return { verdict: 'accept', output: 'Stage accepted.' };
+    }, 'rules', undefined);
+    const run = await engine.buildApplication(task.id, undefined);
+    assert.equal(reviews, 2);
+    assert.equal(run.applicationCandidate, undefined);
+    assert.equal(run.applicationArtifact?.html, fixed);
   } finally { store.close(); }
 });
