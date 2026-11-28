@@ -333,19 +333,20 @@ test('fifth agent restarts below 70 percent and sends corrections to all four ag
   } finally { store.close(); }
 });
 
-test('automatic build stops if Blueprint rejects the plan', async () => {
+test('automatic build retries a rejected plan with feedback and stops at the limit', async () => {
   const store = openStore(':memory:', [task]);
   try {
-    store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'test-model' });
+    store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'test-model', retryLimit: 1 });
     const rolesCalled: string[] = [];
     const engine = workflow(store, async ({ data }) => {
       const { role } = JSON.parse(data);
+      if (rolesCalled.length === 2) assert.match(data, /A required interface is undefined/);
       rolesCalled.push(role);
       return { output: role === 'Blueprint' ? 'A required interface is undefined.' : 'Research complete.',
         verdict: role === 'Blueprint' ? 'revise' : 'accept' };
     }, 'rules', undefined);
     const run = await engine.buildApplication(task.id, undefined);
-    assert.deepEqual(rolesCalled, ['Scout', 'Blueprint']);
+    assert.deepEqual(rolesCalled, ['Scout', 'Blueprint', 'Blueprint']);
     assert.equal(run.status, 'paused');
     assert.equal(run.stage, 'Blueprint');
     assert.equal(run.applicationArtifact, undefined);
