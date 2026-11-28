@@ -34,3 +34,6 @@ jobs:
       - run: docker build -f project-runner/web-build.Dockerfile -t appforge-web-build:local project-runner
       - name: Build and interact with React fixture
         run: node --test project-runner/web-build.integration.ts
+      - run: docker build -f project-runner/api.Dockerfile -t appforge-api:local project-runner
+      - name: Verify stateful API and negative control
+        run: node --test project-runner/api.integration.ts
