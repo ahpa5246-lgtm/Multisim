@@ -37,3 +37,6 @@ jobs:
       - run: docker build -f project-runner/api.Dockerfile -t appforge-api:local project-runner
       - name: Verify stateful API and negative control
         run: node --test project-runner/api.integration.ts
+      - run: docker build -f project-runner/desktop.Dockerfile -t appforge-desktop:local project-runner
+      - name: Verify native desktop keyboard interaction
+        run: node --test project-runner/desktop.integration.ts
