@@ -239,3 +239,9 @@ The existing desktop project in `prototype/` provides a useful integration examp
 For an original numerical workbench, [GNU Octave](https://octave.org/about) is the candidate when MATLAB-style scripts matter. Its GPL obligations and language differences require review. [Python Control](https://python-control.readthedocs.io/en/latest/response.html) provides transfer functions and step/Bode analysis for a Python-based workbench. [JupyterLab](https://github.com/jupyterlab/jupyterlab) provides an existing file browser, editor and console for a browser-hosted workbench. A bounded first lesson should enter and save a script, run it, inspect variables, and plot the step response of a known first-order system.
 
 Verification: 15 tests, production build, and diff check passed. The discovery fixture checks the GitHub request and recognized-license filter. Next milestone: pin and run a numerical engine in an isolated runtime and verify the first lesson with a reference response.
+
+### Capability search and pinned evidence
+
+- Scout accepts up to four capability lines in a mission brief and searches them independently. The report links to resolved commits and shows the retrieved README excerpt and repository file listing where available.
+- A local AppForge Scout run reached live GitHub for GNU Octave, Python Control, and JupyterLab. The model response was simulated. See [retrieval evidence](evidence/appforge-discovery/capabilities.json) and [the local report](evidence/appforge-discovery/research-report.png).
+- All 15 tests, the production build, and the diff check passed. No numerical engine was run and MATLAB parity was not tested. Next: run a pinned engine against identical university scripts and compare the raw numeric results and supported errors.

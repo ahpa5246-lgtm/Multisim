@@ -62,7 +62,7 @@ export type RepositoryResearch = {
   query: string;
   issue?: string;
   candidates: { name: string; url: string; reportedLicense: string; description: string;
-    branch: string; pushedAt: string; stars: number; documentation?: string }[];
+    branch: string; pushedAt: string; stars: number; documentation?: string; revision?: string; rootEntries?: string[] }[];
 };
 export type GuildRun = {
   taskId: string;

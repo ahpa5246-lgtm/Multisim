@@ -16,11 +16,15 @@ test('discovery returns documented candidates and excludes unclassified licenses
         { ...item, full_name: 'example/unknown', license: { spdx_id: 'NOASSERTION' } },
       ] });
     }
+    if (target.pathname.endsWith('/commits/main')) return Response.json({ sha: 'a'.repeat(40) });
+    assert.equal(target.searchParams.get('ref'), 'a'.repeat(40));
+    if (target.pathname.endsWith('/contents')) return Response.json([{ name: 'src' }]);
     readmes.push(target.pathname);
     return new Response('Supports matrix multiplication.');
   });
   const research = await discover({ ...initialMission, application: 'Numerical Lab' });
   assert.deepEqual(readmes, ['/repos/example/numerics/readme']);
+  assert.deepEqual(research.candidates[0].rootEntries, ['src']);
   assert.equal(research.candidates[0].reportedLicense, 'BSD-3-Clause');
   assert.match(research.candidates[0].documentation ?? '', /matrix multiplication/);
 });

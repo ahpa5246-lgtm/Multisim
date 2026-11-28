@@ -289,6 +289,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
         <input type={key === 'repository' ? 'url' : 'text'} required={key === 'repository' || key === 'application'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
       </label>)}</div>
       <label>Objectives (optional)<textarea value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
+      <p className="subtle">For targeted repository discovery, add one <code>component: search terms</code> line per capability in Objectives.</p>
       <p className="subtle">Use OpenAI or Gemini. Set OPENAI_API_KEY or GEMINI_API_KEY on the server for the provider you choose.</p>
     </Panel>
     <Panel title="Execution settings">
@@ -327,6 +328,8 @@ function Reports({ data }: { data: GuildSnapshot }) {
       <ul>{data.run.research.candidates.map(candidate => <li key={candidate.name}>
         <a href={candidate.url}>{candidate.name}</a> · Reported license: {candidate.reportedLicense} · {candidate.stars} stars
         <p>{candidate.description}</p>
+        {candidate.revision && <a href={`${candidate.url}/tree/${candidate.revision}`}>Browse source at {candidate.revision.slice(0, 12)}</a>}
+        {candidate.rootEntries?.length ? <details><summary>Retrieved repository file list</summary><p>{candidate.rootEntries.join(' · ')}</p></details> : null}
         {candidate.documentation && <details><summary>README excerpt</summary><pre>{candidate.documentation}</pre></details>}
       </li>)}</ul>
       <p>Confirm the license and relevant functionality at a pinned revision before reuse.</p>
