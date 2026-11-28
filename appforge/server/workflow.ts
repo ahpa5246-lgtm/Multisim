@@ -8,7 +8,7 @@ type Store = ReturnType<typeof openStore>;
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 
-export function workflow(store: Store, provider: Provider | undefined, instructions: string, projectEvidence: unknown) {
+export function workflow(store: Store, provider: Provider | undefined, instructions: string, projectEvidence: unknown, gemini?: Provider) {
   let active = false;
 
   function save(run: GuildRun, updates: Partial<GuildRun>, event: Omit<RunEvent, 'timestamp' | 'stage'>) {
@@ -28,14 +28,16 @@ export function workflow(store: Store, provider: Provider | undefined, instructi
   }
 
   function ensureProvider(mission: Mission) {
-    if (mission.provider.toLowerCase() !== 'openai' || !provider) {
-      throw new Error('Select OpenAI in Mission Setup and configure OPENAI_API_KEY on the API server.');
+    const selected = mission.provider.toLowerCase();
+    const adapter = selected === 'openai' ? provider : selected === 'gemini' ? gemini : undefined;
+    if (!adapter) {
+      throw new Error('Select OpenAI or Gemini in Mission Setup and configure its API key on the server.');
     }
     if (!mission.model && Object.values(mission.agents).some(agent => !agent.model)) {
       throw new Error('Configure a default model or models for all four roles.');
     }
     if (mission.costBudget > 0) throw new Error('Cost accounting is unavailable. A nonzero cost limit blocks provider calls.');
-    return provider;
+    return adapter;
   }
 
   function finish(run: GuildRun, result: ProviderResult, retryLimit: number) {

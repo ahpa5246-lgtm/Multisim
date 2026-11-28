@@ -6,7 +6,7 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Inventory, Task } from '../src/contracts.ts';
 import { openStore } from './store.ts';
-import { openAIProvider } from './provider.ts';
+import { geminiProvider, openAIProvider } from './provider.ts';
 import { workflow } from './workflow.ts';
 
 const [inventory, tasks] = await Promise.all([
@@ -33,7 +33,9 @@ const instructions = [
   'Record actual verification outcomes and leave unverified work open.',
 ].join('\n');
 const apiKey = process.env.OPENAI_API_KEY?.trim();
-const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, inventory);
+const geminiKey = process.env.GEMINI_API_KEY?.trim();
+const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, inventory,
+  geminiKey ? geminiProvider(geminiKey) : undefined);
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -79,7 +81,10 @@ const server = createServer(async (request, response) => {
 
   try {
     if (request.method === 'GET' && request.url === '/api/guild') {
-      return send(200, { mission: store.getMission(), tasks: store.listTasks(), inventory, instructions, run: store.getRun(), providerConfigured: Boolean(apiKey) });
+      const mission = store.getMission();
+      const selected = mission.provider.toLowerCase();
+      const providerConfigured = selected === 'openai' ? Boolean(apiKey) : selected === 'gemini' && Boolean(geminiKey);
+      return send(200, { mission, tasks: store.listTasks(), inventory, instructions, run: store.getRun(), providerConfigured });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
     const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve'].includes(request.url ?? '');

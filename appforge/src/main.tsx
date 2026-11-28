@@ -215,9 +215,9 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
       <Panel title="Engineering task">
         <p className="subtle">{run ? `${run.stage} · ${run.status}` : 'No task running'}</p>
         {task && <><h3>{task.feature}</h3><p>{task.expectedBehavior}</p>
-          {!run && <p>Starting sends task and audit context to OpenAI.</p>}
+          {!run && <p>Starting sends task and audit context to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
-            <button disabled={pending || !data.providerConfigured} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
+            <button disabled={pending || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
               {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : run ? 'Run next stage' : 'Start Scout'}
             </button>}
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
@@ -263,7 +263,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
         <input type={key === 'repository' ? 'url' : 'text'} required={key === 'repository' || key === 'application'} value={draft[key]} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
       </label>)}</div>
       <label>Objectives<textarea required value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
-      <p className="subtle">Configure OpenAI credentials through OPENAI_API_KEY on the API server.</p>
+      <p className="subtle">Use OpenAI or Gemini. Set OPENAI_API_KEY or GEMINI_API_KEY on the server for the provider you choose.</p>
     </Panel>
     <Panel title="Execution settings">
       <div className="fields">{numbers.map(([key, label, max]) => <label key={key}>{label}
@@ -373,6 +373,7 @@ function App() {
     }
     const saved = await response.json() as Mission;
     setData(current => current && { ...current, mission: saved });
+    setAttempt(value => value + 1);
     return saved;
   }
 

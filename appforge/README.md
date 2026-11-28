@@ -43,3 +43,7 @@ Create a Render **Web Service** using this repository and the branch `appforge/e
 To retain the SQLite database across restarts and deployments, attach a Render persistent disk and set `APPFORGE_DATA_DIR` to its mount path. Without a persistent disk, Render's ephemeral filesystem can discard mission settings and run history. Disk availability and cost depend on your Render plan. Use one service instance with this SQLite database.
 
 The hosted password protects the site and the API. Set it before starting the service and share it only with trusted users. Hosted mode refuses to start without the password and HTTPS origin. This is a single-user service with shared credentials. The OpenAI key remains server-side. Provider calls incur the configured provider's charges. Existing features and the current proposal-only limitations are unchanged.
+
+### Gemini provider
+
+For a free-tier evaluation, create a key for your own Google AI Studio project and confirm its model and rate limits. Set `GEMINI_API_KEY` in the API server environment or in Render's Environment settings. In Mission Setup enter `Gemini` as the provider and a supported structured-output model ID from AI Studio. Starting Scout sends the task and audit context to Gemini. Google may use free-tier prompts and responses to improve its products. Keep private material out of free-tier runs. The agent approval workflow is the same as for OpenAI.
