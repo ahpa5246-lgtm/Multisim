@@ -1,0 +1,14 @@
+pkg load control;
+pkg load signal;
+A = [1,2;3,4];
+B = [2;1];
+assert(isequal(A*B,[4;10]));
+assert(norm(A*(A\B)-B)<1e-10);
+t = (0:0.1:5)';
+sys = tf(1,[1,1]);
+[y,tout] = step(sys,t);
+assert(max(abs(y(:)-(1-exp(-tout(:)))))<1e-8);
+assert(abs(dcgain(sys)-1)<1e-10);
+x = sin(2*pi*(0:7)/8);
+assert(abs(abs(fft(x)(2))-4)<1e-10);
+disp('Reference matrix, solve, step and signal checks passed.');
