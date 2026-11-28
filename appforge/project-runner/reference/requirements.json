@@ -1,0 +1,32 @@
+[
+  {
+    "id": "console",
+    "workflow": "Execute arbitrary supported numerical commands",
+    "mandatory": true,
+    "reference": "Independent console input/output comparison"
+  },
+  {
+    "id": "scripts",
+    "workflow": "Edit, save and execute scripts",
+    "mandatory": true,
+    "reference": "Independent file round trip and script execution"
+  },
+  {
+    "id": "workspace",
+    "workflow": "Inspect persistent variables",
+    "mandatory": true,
+    "reference": "Independent variable state comparison"
+  },
+  {
+    "id": "plots",
+    "workflow": "Plot actual numerical data",
+    "mandatory": true,
+    "reference": "Independent plot data and rendering inspection"
+  },
+  {
+    "id": "control",
+    "workflow": "Compute transfer functions and step response",
+    "mandatory": true,
+    "reference": "Analytic and MATLAB reference data"
+  }
+]
