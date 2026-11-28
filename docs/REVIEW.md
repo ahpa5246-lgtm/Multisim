@@ -166,3 +166,9 @@ CI caught Python3.11 rejecting a reused quote inside the new course-UI f-string,
 - `python3 -m unittest discover -s tests -v` and `python3 scripts/verify_rc.py --output /tmp/rc.json` passed in Ubuntu 24.04 with ngspice 42. Six tests passed and the real RC run had 511 samples with 14.682 µV maximum error.
 - The browser preview relay timed out on port 4173. Browser interaction and live provider calls remain unverified. The API has no OpenAI credential in this environment.
 - Spark produces an implementation proposal and Quill reviews that proposal. No target code has been executed or modified by the workflow. The next bounded task is to verify all four stages with a configured real provider before using MS-001 for implementation and independent circuit testing.
+
+## Render deployment preparation — 2026-11-28
+
+Hosted mode serves the compiled React app and the existing API from one Node process, binds Render's port, requires a configured HTTPS origin and password, and supports a configurable SQLite data directory. Local loopback development remains available. The public health route reveals only service health.
+
+Verification: `npm --prefix appforge run build` passed and `npm --prefix appforge test` passed seven tests. A hosted-mode HTTP check passed health, password challenge, frontend/API reads, rejection of a foreign origin, and acceptance of the configured origin. No live Render deployment or browser review has yet been performed. Render ephemeral storage needs a persistent disk for durable mission settings and history. OpenAI execution still requires a configured key and model.

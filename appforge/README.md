@@ -24,3 +24,22 @@ The provider adapter records token counts from response usage metadata. A positi
 - The Command Center polls during known active calls. SSE and background execution are later work.
 
 The first proposed mission is MS-001. Scout should verify ngspice's exact-frequency linear AC mode in its manual or source and prove it with a minimal deck. Blueprint should specify how the one-point result reuses existing phasor parsing, AC source selection and solver evidence. Spark should implement the bounded Tk workflow. Quill should run the real RC cutoff check independently and inspect the native UI and full regression output before approval.
+
+## Render web service
+
+The existing local development commands continue to use loopback. Hosted mode serves the built interface and API together behind HTTP Basic authentication.
+
+Create a Render **Web Service** using this repository and the branch `appforge/experimental-development`. Use the repository root as the root directory so the audit inventory remains accessible.
+
+- Build command: `npm --prefix appforge ci && npm --prefix appforge run build`
+- Start command: `node appforge/server/index.ts`
+- Health check path: `/healthz`
+- Node version: `24` (set environment variable `NODE_VERSION=24`)
+- Set `APPFORGE_HOSTED=true`.
+- Set `APPFORGE_PASSWORD` to a unique, random password of at least 16 characters in Render's environment settings. The site username is `appforge`.
+- Set `APPFORGE_PUBLIC_URL` to the exact HTTPS origin of the Render service, such as `https://your-service.onrender.com`, without a trailing path. Update it if the service URL changes.
+- Optionally set `OPENAI_API_KEY` in Render's environment settings to enable provider calls. Select an appropriate model in Mission Setup.
+
+To retain the SQLite database across restarts and deployments, attach a Render persistent disk and set `APPFORGE_DATA_DIR` to its mount path. Without a persistent disk, Render's ephemeral filesystem can discard mission settings and run history. Disk availability and cost depend on your Render plan. Use one service instance with this SQLite database.
+
+The hosted password protects the site and the API. Set it before starting the service and share it only with trusted users. Hosted mode refuses to start without the password and HTTPS origin. This is a single-user service with shared credentials. The OpenAI key remains server-side. Provider calls incur the configured provider's charges. Existing features and the current proposal-only limitations are unchanged.
