@@ -67,12 +67,14 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
-    let response: Response;
-    try {
-      response = await send(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models';
+    const headers = { 'x-goog-api-key': key, 'Content-Type': 'application/json' };
+    const signal = AbortSignal.timeout(90_000);
+    function generate(id: string) {
+      return send(`${endpoint}/${id}:generateContent`, {
         method: 'POST',
-        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(90_000),
+        headers,
+        signal,
         redirect: 'error',
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: instructions }] },
@@ -88,10 +90,34 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
           },
         }),
       });
+    }
+
+    let selected = model;
+    let response: Response;
+    try {
+      response = await generate(selected);
+      // Migrate the old recommended model only when Google reports it unavailable.
+      if (response.status === 404 && selected === 'gemini-2.5-flash') {
+        const catalog = await send(`${endpoint}?pageSize=100`, { headers, signal, redirect: 'error' });
+        if (catalog.ok) {
+          const { models } = await catalog.json() as {
+            models?: { name: string; supportedGenerationMethods?: string[] }[];
+          };
+          const replacement = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'].find(id =>
+            models?.some(entry => entry.name === `models/${id}` && entry.supportedGenerationMethods?.includes('generateContent')));
+          if (replacement) {
+            selected = replacement;
+            response = await generate(selected);
+          }
+        }
+      }
     } catch {
       throw new Error('Gemini request failed or timed out. Check connectivity before retrying.');
     }
-    if (!response.ok) throw new Error(`Gemini returned HTTP ${response.status}.`);
+    if (response.status === 404) {
+      throw new Error(`Gemini model ${selected} is unavailable for generateContent. Choose a model available to this project in Mission Setup.`);
+    }
+    if (!response.ok) throw new Error(`Gemini model ${selected} returned HTTP ${response.status}.`);
     const body = await response.json() as {
       candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
       usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
@@ -101,6 +127,8 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
     if (candidate?.finishReason !== 'STOP' || !raw) throw new Error('Gemini returned an incomplete stage response.');
     const input = body.usageMetadata?.promptTokenCount;
     const output = body.usageMetadata?.candidatesTokenCount;
-    return parseStage('Gemini', raw, input, output === undefined ? undefined : output + (body.usageMetadata?.thoughtsTokenCount ?? 0));
+    const result = parseStage('Gemini', raw, input, output === undefined ? undefined : output + (body.usageMetadata?.thoughtsTokenCount ?? 0));
+    if (selected !== model) result.output = `Gemini used ${selected} because ${model} was unavailable.\n\n${result.output}`;
+    return result;
   };
 }

@@ -87,7 +87,7 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, tasks: store.listTasks(), inventory, instructions, run: store.getRun(), providerConfigured });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -105,6 +105,10 @@ const server = createServer(async (request, response) => {
         if (typeof taskId !== 'string' ||
             (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
           return send(400, { error: 'Invalid run command.' });
+        }
+        if (request.url === '/api/run/restart') {
+          if (revision === undefined) return send(400, { error: 'Restart requires the current run revision.' });
+          return send(200, engine.restart(taskId, revision));
         }
         if (request.url === '/api/run/approve') {
           if (revision === undefined) return send(400, { error: 'Approval requires the current run revision.' });

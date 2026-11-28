@@ -184,3 +184,10 @@ The Vite build and seven existing Node tests passed. Chromium verified hover, ke
 Added Tailwind CSS v4 and shadcn registry configuration to the existing Vite/TypeScript app. Adapted the public Aceternity cube demo's isometric renderer for the guild banner and integrated Magic UI's Marquee and Interactive Hover Button. Aceternity's expandable-card registry URL returned HTTP 401. The guild cards use an independently implemented Motion transition and native dialog.
 
 The production build and all seven existing tests passed. Chromium verified desktop hover expansion, saving custom instructions, Escape and focus return, keyboard reopen, and 320-pixel touch layout with reduced motion. The lazy WebGL chunk produces a Vite size warning. The local browser test exercised the no-WebGL fallback. Render rollout was not verified.
+
+### AppForge restart and Gemini model recovery
+
+- Command Center can restart a stopped run at Scout after confirmation. It clears that run's results and logs and preserves Mission Setup.
+- If the previously recommended Gemini 2.5 Flash model returns 404, AppForge checks Google's model catalog with the configured key and retries with a supported Flash Lite model from its allowlist. The execution log identifies the replacement.
+- `npm --prefix appforge test` passed all nine tests, including simulated 404 recovery and restart. `npm --prefix appforge run build` passed with Vite warnings about client directives and bundle size.
+- Next check: run Scout on Render using the configured key. The fixture does not establish live model access.

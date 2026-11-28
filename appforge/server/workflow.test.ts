@@ -121,3 +121,36 @@ test('Gemini serves the selected mission and records structured results and toke
     store.close();
   }
 });
+
+test('restarts paused Gemini workflow and resolves an unavailable legacy model from the catalog', async () => {
+  const store = openStore(':memory:', [task]);
+  try {
+    store.saveMission({ ...initialMission, provider: 'Gemini', model: 'gemini-2.5-flash' });
+    let available = false;
+    const adapter = geminiProvider('fixture-key', async url => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith('/models')) return Response.json({ models: available ? [
+        { name: 'models/gemini-3.1-flash-lite', supportedGenerationMethods: ['generateContent'] },
+      ] : [] });
+      if (path.endsWith('/gemini-2.5-flash:generateContent')) return new Response(null, { status: 404 });
+      assert.ok(path.endsWith('/gemini-3.1-flash-lite:generateContent'));
+      return Response.json({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"output":"RC proposal","verdict":"accept"}' }] } }],
+      });
+    });
+    const engine = workflow(store, undefined, 'rules', {}, adapter);
+    const paused = await engine.advance(task.id, undefined);
+    assert.equal(paused.status, 'paused');
+    const reset = engine.restart(task.id, paused.revision);
+    assert.equal(reset.stage, 'Scout');
+    assert.deepEqual(reset.events, []);
+    assert.equal(store.getMission().model, 'gemini-2.5-flash');
+    assert.throws(() => engine.restart(task.id, paused.revision), /current run/);
+    available = true;
+    const resumed = await engine.advance(task.id, reset.revision);
+    assert.equal(resumed.stage, 'Blueprint');
+    assert.match(resumed.events.at(-1)?.detail ?? '', /Gemini used gemini-3.1-flash-lite/);
+  } finally {
+    store.close();
+  }
+});

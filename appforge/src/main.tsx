@@ -218,8 +218,13 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           {!run && <p>Starting sends task and audit context to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&
             <button disabled={pending || (!data.providerConfigured && run?.status !== 'approval')} onClick={() => void submit(run?.status === 'approval' ? 'approve' : 'advance', task.id)}>
-              {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : run ? 'Run next stage' : 'Start Scout'}
+              {pending ? 'Working…' : run?.status === 'approval' ? 'Approve plan' : !run || (run.stage === 'Scout' && !run.events.length) ? 'Start Scout' : 'Run next stage'}
             </button>}
+          {run && run.status !== 'working' && <button type="button" disabled={pending} onClick={() => {
+            if (window.confirm('Restart at Scout and clear this run’s results and logs? Mission settings are kept.')) {
+              void submit('restart', task.id);
+            }
+          }}>Restart from scratch</button>}
           {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
           {run?.status === 'reviewed' && <p>Proposal reviewed. Implementation and verification are pending.</p>}

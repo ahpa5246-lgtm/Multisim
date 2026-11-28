@@ -128,5 +128,15 @@ export function workflow(store: Store, provider: Provider | undefined, instructi
     return save(run, { stage: 'Spark', status: 'ready' }, { kind: 'approved', detail: 'Operator approved the plan.' });
   }
 
-  return { advance, approve, interrupt };
+  function restart(taskId: string, revision: number): GuildRun {
+    const run = store.getRun();
+    if (active || !run || run.status === 'working' || run.taskId !== taskId || run.revision !== revision) {
+      throw new Error('Restart requires the current run with no stage in progress.');
+    }
+    const next: GuildRun = { taskId, revision: revision + 1, stage: 'Scout', status: 'ready', retries: 0, events: [] };
+    store.saveRun(revision, next);
+    return next;
+  }
+
+  return { advance, approve, interrupt, restart };
 }
