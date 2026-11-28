@@ -27,7 +27,7 @@ try:
             for i in range(40):
                 if child.poll() is not None: raise RuntimeError('Application exited before opening window')
                 try:
-                    window=cmd('xdotool','search','--onlyvisible','--pid',str(child.pid)).decode().splitlines()[-1]
+                    window=cmd('xdotool','search','--onlyvisible','--name','.+').decode().splitlines()[-1]
                     break
                 except (subprocess.SubprocessError,IndexError): time.sleep(.1)
             if not window: raise RuntimeError('No application window')

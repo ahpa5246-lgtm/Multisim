@@ -388,7 +388,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     }
     try {
       run=await syncDraft(run);
-      const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed').map(e=>({stage:e.stage,detail:e.detail}))};
+      const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
       let research: unknown;
       for (let round=0;round<=mission.retryLimit;round++) {
         const previous=run.agentStages?.filter(r=>r.scope==='research-'+(round-1)||r.scope==='plan-'+(round-1));
@@ -402,17 +402,21 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         }
       }
       if(!research)return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps after retry limit. Publication blocked.'});
-      for (let attempt = 0; attempt <= mission.retryLimit; attempt++) {
+      for (let attempt = 0; attempt <= Math.min(2,mission.retryLimit); attempt++) {
         if (run.projectReview?.verdict === 'accept') return run;
         checkBudget(run, mission);
-        const generated = await generateProject(call, mission, research, run.projectCandidate, run.projectReview?.feedback, {
+        // Resume reviewing a candidate if its source review was interrupted, rather than regenerate it.
+        const existing=run.projectCandidate;
+        const generated = existing && !run.sparkCheckpoint && !run.projectReview
+          ? {project:existing}
+          : await generateProject(call, mission, research, existing, run.projectReview?.feedback, {
           checkpoint: run.sparkCheckpoint,
           beforeCall: () => checkBudget(run!, mission),
           record: (checkpoint, result, detail) => {
             run = save(run!, {sparkCheckpoint:checkpoint,status:'ready'}, {kind:'completed',detail,usage:result.usage});
           },
         });
-        run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
+        if(generated.project!==existing)run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         run=await syncDraft(run);
         checkBudget(run, mission);
         const reviewLevels=await projectStages(run,mission,'Quill',projectDigest(generated.project),{research,project:generated.project});
