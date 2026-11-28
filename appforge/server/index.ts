@@ -100,7 +100,7 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -124,10 +124,10 @@ const server = createServer(async (request, response) => {
             (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
           return send(400, { error: 'Invalid run command.' });
         }
-        if (request.url === '/api/run/build' || request.url === '/api/run/build-publish') {
+        if (request.url === '/api/run/build' || request.url === '/api/run/build-publish' || request.url === '/api/run/build-project') {
           const publishing = request.url.endsWith('-publish');
           if (publishing && !release) return send(409, { error: 'Application publishing requires a configured acceptance verifier and GitHub token.' });
-          const build = publishing ? engine.buildAndPublishApplication : engine.buildApplication;
+          const build = request.url === '/api/run/build-project' ? engine.buildProject : publishing ? engine.buildAndPublishApplication : engine.buildApplication;
           automaticBuild = true;
           automaticBuildError = undefined;
           void build(taskId, revision as number | undefined)
