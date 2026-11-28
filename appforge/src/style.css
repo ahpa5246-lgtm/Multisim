@@ -311,7 +311,7 @@ nav button[aria-current] .nav-icon { color: #ffe5af; }
 :root { --gold: #f5d398; --wood: #302821; --line: #a67b48; }
 .landscape-ripples {
   position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-  opacity: .15; mix-blend-mode: soft-light;
+  opacity: .30; mix-blend-mode: soft-light;
   mask-image: linear-gradient(180deg, transparent 6%, #000 38%, #000 63%, transparent 96%);
 }
 .guild-heading h1 { margin-bottom: .55rem; }
@@ -329,3 +329,84 @@ nav button[aria-current] .nav-icon { color: #ffe5af; }
   background-image: repeating-linear-gradient(0deg, #76533420 0 1px, transparent 1px 5px);
 }
 @media (prefers-reduced-motion: reduce) { .landscape-ripples { display: none; } }
+
+/* Asymmetric fittings make each panel feel assembled by hand. */
+:root {
+  --brass-gear: url('./assets/pixel-art/brass-gear.png');
+  --fitting-shadow: #3b2419;
+  --fitting-brass: #bb8b50;
+}
+.panel, .guild-heading, .brief, .trading-card { position: relative; }
+.panel::before, .brief::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 4px 4px, #fadc9b 0 1px, #9a6534 2px 3px, #302219 4px, transparent 5px) top left,
+    radial-gradient(circle at 4px 4px, #fadc9b 0 1px, #9a6534 2px 3px, #302219 4px, transparent 5px) bottom right;
+  background-repeat: no-repeat;
+  background-size: 9px 9px;
+}
+:is(.panel, .brief, .trading-card, .guild-heading, .guild-banner)::after {
+  content: "";
+  position: absolute;
+  width: var(--gear-size, 32px);
+  aspect-ratio: 1;
+  top: var(--gear-top, -13px);
+  right: var(--gear-right, -11px);
+  bottom: var(--gear-bottom, auto);
+  left: var(--gear-left, auto);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--brass-gear) center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 3px 0 var(--fitting-shadow));
+  transform: rotate(var(--gear-angle, -14deg));
+  transition: transform 280ms ease-out;
+}
+:is(.panel, .brief, .trading-card, .guild-heading, .guild-banner):hover::after {
+  transform: rotate(calc(var(--gear-angle, -14deg) + 24deg));
+}
+.panel:nth-child(3n + 2) { --gear-top: auto; --gear-bottom: -12px; --gear-right: auto; --gear-left: -9px; --gear-angle: 20deg; }
+.panel:nth-child(3n) { --gear-size: 25px; --gear-right: 16px; --gear-angle: -35deg; }
+.trading-card { --gear-size: 26px; --gear-top: auto; --gear-bottom: -9px; --gear-right: 9px; }
+.trading-card:nth-child(even) { --gear-right: auto; --gear-left: 7px; --gear-angle: 18deg; }
+.guild-heading { --gear-size: 27px; --gear-top: -7px; --gear-right: -8px; }
+.guild-section-0 .guild-heading::after { display: none; }
+.guild-banner { --gear-size: 48px; --gear-top: auto; --gear-bottom: -16px; --gear-right: 19px; }
+.brief { --gear-angle: 32deg; --gear-right: 17px; }
+
+.guild-section .section-heading {
+  border-block: 1px solid var(--fitting-brass);
+  box-shadow: inset 0 -2px #291f1b;
+}
+@media (min-width: 1250px) {
+  .section-stage::before, .section-stage::after {
+    content: "";
+    position: absolute;
+    top: 1.25rem;
+    height: min(68vh, 42rem);
+    width: 1.45rem;
+    pointer-events: none;
+    border-block: 5px double #a78051;
+    background:
+      var(--brass-gear) center 10px / 22px no-repeat,
+      var(--brass-gear) center bottom 10px / 22px no-repeat,
+      repeating-linear-gradient(0deg, transparent 0 70px, #a78051 71px 73px, #251c1a 74px 78px),
+      linear-gradient(90deg, #1f1a18, #785235 28%, #b88750 42%, #453024 60%, #201b19);
+    image-rendering: pixelated;
+    box-shadow: 3px 5px #101820;
+  }
+  .section-stage::before { right: calc(100% + 1.15rem); }
+  .section-stage::after { left: calc(100% + 1.15rem); }
+}
+@media (max-width: 480px) {
+  .panel, .brief, .guild-heading { --gear-top: -8px; --gear-right: 2px; }
+  .panel::after, .brief::after, .guild-heading::after { width: 22px; }
+  .guild-banner { --gear-size: 32px; --gear-bottom: -11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.panel, .brief, .trading-card, .guild-heading, .guild-banner)::after { transition: none; }
+  :is(.panel, .brief, .trading-card, .guild-heading, .guild-banner):hover::after { transform: rotate(var(--gear-angle, -14deg)); }
+}
