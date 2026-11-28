@@ -366,12 +366,19 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     active = true;
     try {
       const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed').map(e=>({stage:e.stage,detail:e.detail}))};
-      const scout = await projectStages(run,mission,'Scout','research-v1',baseline);
-      run=scout.run;
-      const blueprint=await projectStages(run,mission,'Blueprint','plan-v1',{baseline,scout:scout.report.records});
-      run=blueprint.run;
-      if(scout.report.verdict==='revise'||blueprint.report.verdict==='revise') return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps. Publication blocked.'});
-      const research={...baseline,scout:scout.report.records,blueprint:blueprint.report.records};
+      let research: unknown;
+      for (let round=0;round<=mission.retryLimit;round++) {
+        const previous=run.agentStages?.filter(r=>r.scope==='research-'+(round-1)||r.scope==='plan-'+(round-1));
+        const scout=await projectStages(run,mission,'Scout','research-'+round,{baseline,previous});
+        run=scout.run;
+        const blueprint=await projectStages(run,mission,'Blueprint','plan-'+round,{baseline,scout:scout.report.records,previous});
+        run=blueprint.run;
+        if(scout.report.verdict==='accept'&&blueprint.report.verdict==='accept'){
+          research={...baseline,scout:scout.report.records,blueprint:blueprint.report.records};
+          break;
+        }
+      }
+      if(!research)return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps after retry limit. Publication blocked.'});
       for (let attempt = 0; attempt <= mission.retryLimit; attempt++) {
         if (run.projectReview?.verdict === 'accept') return run;
         checkBudget(run, mission);
@@ -416,7 +423,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         }
         if (run.projectReview?.verdict === 'accept') {
           run = save(run, {projectVerification: evidence}, {kind:'verification', detail:'All mandatory independent checks passed.'});
-          const audit=await projectStages(run,mission,'Aegis',projectDigest(project),{requirements:projectRelease.requirements,evidence,review:run.projectReview,research:run.agentStages?.filter(x=>x.role==='Scout'||x.role==='Blueprint')});
+          const audit=await projectStages(run,mission,'Aegis',projectDigest(project)+':'+JSON.stringify(evidence.checks).length+':'+run.revision,{requirements:projectRelease.requirements,evidence,review:run.projectReview,research:run.agentStages?.filter(x=>x.role==='Scout'||x.role==='Blueprint')});
           run=audit.run;
           if(audit.report.verdict==='revise'){
             run=save(run,{status:'paused',projectReview:{digest:projectDigest(project),verdict:'revise',feedback:audit.report.feedback}},{kind:'verification',detail:'Aegis rejected release.'});
