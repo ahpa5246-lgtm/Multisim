@@ -28,3 +28,6 @@ jobs:
       - run: docker build -f project-runner/python.Dockerfile -t appforge-python:local project-runner
       - name: Execute multi-runtime fixtures through production adapter
         run: node --test project-runner/execution.integration.ts
+      - run: docker build -f project-runner/browser.Dockerfile -t appforge-browser:local project-runner
+      - name: Execute browser interaction and negative control
+        run: node --test project-runner/browser.integration.ts

@@ -2,10 +2,11 @@ import {createServer} from 'node:http';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {validateProject,projectDigest} from './project-bundle.ts';
 import {executeProject} from './execution-engine.ts';
+import {verifyBrowserProject,type BrowserCase} from './browser-engine.ts';
 import {readFile} from 'node:fs/promises';
 import {evaluateExecution,type AcceptanceCase} from './acceptance-suite.ts';
 const suitePath=process.env.APPFORGE_ACCEPTANCE_SUITE_PATH;
-const suite=suitePath?JSON.parse(await readFile(suitePath,'utf8')) as {application:string;cases:AcceptanceCase[]}:undefined;
+const suite=suitePath?JSON.parse(await readFile(suitePath,'utf8')) as {application:string;cases:AcceptanceCase[];browserCases?:BrowserCase[]}:undefined;
 if(suite&&(!suite.application||!Array.isArray(suite.cases)||suite.cases.length>100))throw new Error('Invalid operator acceptance suite');
 const token=process.env.APPFORGE_PROJECT_VERIFIER_TOKEN;
 if(!token || token.length<24) throw new Error('Configure a verifier token of at least 24 characters.');
@@ -24,6 +25,10 @@ const server=createServer(async(req,res)=>{
     const project=validateProject(body.project);
     const digest=projectDigest(project);
     if(body.digest!==digest) return send(400,{error:'Digest mismatch'});
+    if(project.entry.endsWith('.html')){
+      const checks=await verifyBrowserProject(project,suite&&suite.application===body.application?suite.browserCases??[]:[]);
+      return send(200,{digest,checks});
+    }
     const result=await executeProject(project);
     // Execution alone cannot prove functional parity. Never turn model-authored assertions into independent checks.
     const checks=suite&&suite.application===body.application?evaluateExecution(project,result,suite.cases):[];
