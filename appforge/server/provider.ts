@@ -13,6 +13,8 @@ export type Provider = (request: {
   instructions: string;
   data: string;
   image?: ReferenceImageInput;
+  localMaxTokens?: number;
+  localFormat?: 'scout-inventory';
 }) => Promise<ProviderResult>;
 
 export function openAIProvider(key: string, send: typeof fetch = fetch): Provider {
@@ -138,5 +140,67 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
     const result = parseStage('Gemini', raw, input, output === undefined ? undefined : output + (body.usageMetadata?.thoughtsTokenCount ?? 0));
     if (selected !== model) result.output = `Gemini used ${selected} because ${model} was unavailable.\n\n${result.output}`;
     return result;
+  };
+}
+
+export function localModelProvider(endpoint: string, send: typeof fetch = fetch): Provider {
+  const origin = URL.parse(endpoint);
+  if (!origin || origin.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || !origin.port ||
+      origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) {
+    throw new Error('APPFORGE_LOCAL_MODEL_URL must be an HTTP loopback origin with an explicit port.');
+  }
+  const url = new URL('/v1/chat/completions', origin);
+  return async ({ model, instructions, data, localMaxTokens, localFormat }) => {
+    const inventory = localFormat === 'scout-inventory';
+    const outputSchema = inventory ? {
+      type: 'object',
+      properties: { summary: { type: 'string' }, tools: {
+        type: 'array', maxItems: 6, items: {
+          type: 'object', additionalProperties: false,
+          properties: { name: { type: 'string' }, workflow: { type: 'string' },
+            repository: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+            path: { anyOf: [{ type: 'string' }, { type: 'null' }] } },
+          required: ['name', 'workflow', 'repository', 'path'],
+        },
+      } }, required: ['summary', 'tools'], additionalProperties: false,
+    } : { type: 'string' };
+    let response: Response;
+    try {
+      response = await send(url, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(480_000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model, max_tokens: localMaxTokens ?? 4096, temperature: 0.2, stream: false,
+          messages: [{ role: 'system', content: instructions }, { role: 'user', content: data }],
+          response_format: { type: 'json_schema', schema: {
+            type: 'object',
+            properties: { output: outputSchema, verdict: { type: 'string', enum: ['accept', 'revise'] } },
+            required: ['output', 'verdict'], additionalProperties: false,
+          } },
+        }),
+      });
+    } catch {
+      throw new Error('Local model request failed or timed out. Check that the model server is running.');
+    }
+    if (!response.ok) throw new Error(`Local model returned HTTP ${response.status}.`);
+    const body = await response.json() as {
+      choices?: { finish_reason?: string; message?: { content?: string } }[];
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    };
+    const choice = body.choices?.[0];
+    if (choice?.finish_reason !== 'stop' || !choice.message?.content) {
+      throw new Error('Local model returned an incomplete stage response.');
+    }
+    let content = choice.message.content;
+    if (inventory) {
+      let payload: { output?: unknown; verdict?: unknown };
+      try { payload = JSON.parse(content); }
+      catch { throw new Error('Local Scout returned malformed structured output.'); }
+      if (!payload?.output || typeof payload.output !== 'object' || Array.isArray(payload.output)) {
+        throw new Error('Local Scout did not return an inventory object.');
+      }
+      content = JSON.stringify({ output: JSON.stringify(payload.output), verdict: payload.verdict });
+    }
+    return parseStage('Local model', content, body.usage?.prompt_tokens, body.usage?.completion_tokens);
   };
 }

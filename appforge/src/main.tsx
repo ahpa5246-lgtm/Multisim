@@ -246,7 +246,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             }}>Publish agreement to GitHub</button>
             {!data.githubConfigured && <p>Set APPFORGE_GITHUB_TOKEN on the server to enable publishing.</p>}
           </>}
-          {!data.providerConfigured && <p className="subtle">Configure the provider key on the API server.</p>}
+          {!data.providerConfigured && <p className="subtle">Configure the selected model provider on the API server.</p>}
           {escalationEnded && <p>Blueprint escalation requires operator intervention.</p>}
           {run?.status === 'reviewed' && !run.applicationArtifact &&
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
@@ -295,7 +295,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
       </label>)}</div>
       <label>Objectives (optional)<textarea value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
       <p className="subtle">For targeted repository discovery, add one <code>component: search terms</code> line per capability in Objectives.</p>
-      <p className="subtle">Use OpenAI or Gemini. Set OPENAI_API_KEY or GEMINI_API_KEY on the server for the provider you choose.</p>
+      <p className="subtle">Use OpenAI, Gemini, or Local. Configure the matching provider on the AppForge server.</p>
     </Panel>
     <Panel title="Execution settings">
       <div className="fields">{numbers.map(([key, label, max]) => <label key={key}>{label}

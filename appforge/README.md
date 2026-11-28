@@ -90,3 +90,15 @@ retrieving a bounded text excerpt from GitHub. Unmapped tools and missing
 excerpts appear as gaps in **Blueprints & Reports**. Blueprint, Spark, Quill,
 and Aegis receive the inventory as research evidence. This step does not clone
 or execute upstream projects.
+
+### Local models
+
+AppForge can use a text model served by llama.cpp on the AppForge machine.
+Set `APPFORGE_LOCAL_MODEL_URL` to its HTTP loopback origin (for example
+`http://127.0.0.1:9931`). Run the model server on `127.0.0.1`, choose
+**Local** in Mission Setup, and enter the model's alias. The server must
+support JSON-schema responses through `/v1/chat/completions`. AppForge
+uses provider-reported token counts and does not send reference image bytes
+to this text adapter. Published research links and excerpts are still
+included in agent inputs. The endpoint cannot be entered or changed by a
+mission.

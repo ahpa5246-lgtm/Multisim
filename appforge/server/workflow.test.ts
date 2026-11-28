@@ -48,7 +48,7 @@ test('Quill feedback reaches Spark and retry exhaustion escalates to Blueprint',
     const engine = workflow(store, async ({ data }) => {
       calls++;
       if (calls === 5) assert.match(data, /Explain the RC tolerance/);
-      return { output: 'Explain the RC tolerance', verdict: 'revise' };
+      return { output: 'Explain the RC tolerance', verdict: JSON.parse(data).role === 'Quill' ? 'revise' : 'accept' };
     }, 'rules', {});
     const scout = await engine.advance(task.id, undefined);
     const plan = await engine.advance(task.id, scout.revision);
@@ -330,5 +330,44 @@ test('fifth agent restarts below 70 percent and sends corrections to all four ag
     assert.equal(reportCount, 2);
     assert.equal(run.events.filter(event => event.stage === 'Scout' && event.kind === 'started').length, 2);
     assert.ok(run.applicationArtifact?.publication);
+  } finally { store.close(); }
+});
+
+test('automatic build stops if Blueprint rejects the plan', async () => {
+  const store = openStore(':memory:', [task]);
+  try {
+    store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'test-model' });
+    const rolesCalled: string[] = [];
+    const engine = workflow(store, async ({ data }) => {
+      const { role } = JSON.parse(data);
+      rolesCalled.push(role);
+      return { output: role === 'Blueprint' ? 'A required interface is undefined.' : 'Research complete.',
+        verdict: role === 'Blueprint' ? 'revise' : 'accept' };
+    }, 'rules', undefined);
+    const run = await engine.buildApplication(task.id, undefined);
+    assert.deepEqual(rolesCalled, ['Scout', 'Blueprint']);
+    assert.equal(run.status, 'paused');
+    assert.equal(run.stage, 'Blueprint');
+    assert.equal(run.applicationArtifact, undefined);
+    assert.equal(run.events.at(-1)?.detail, 'A required interface is undefined.');
+  } finally { store.close(); }
+});
+
+test('automatic build runs Blueprint escalation after Quill exhausts retries', async () => {
+  const store = openStore(':memory:', [task]);
+  try {
+    store.saveMission({ ...initialMission, provider: 'OpenAI', model: 'test-model', retryLimit: 0 });
+    const calls: string[] = [];
+    const engine = workflow(store, async ({ data, instructions }) => {
+      const { role } = JSON.parse(data);
+      calls.push(role);
+      return { output: instructions.includes('after retry exhaustion') ? 'A new implementation approach is needed.' : 'Stage response.',
+        verdict: role === 'Quill' ? 'revise' : 'accept' };
+    }, 'rules', undefined);
+    const run = await engine.buildApplication(task.id, undefined);
+    assert.deepEqual(calls, ['Scout', 'Blueprint', 'Spark', 'Quill', 'Blueprint']);
+    assert.equal(run.stage, 'Escalation');
+    assert.equal(run.status, 'paused');
+    assert.equal(run.events.at(-1)?.detail, 'A new implementation approach is needed.');
   } finally { store.close(); }
 });

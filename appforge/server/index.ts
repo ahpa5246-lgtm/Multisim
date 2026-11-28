@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.ts';
-import { geminiProvider, openAIProvider } from './provider.ts';
+import { geminiProvider, localModelProvider, openAIProvider } from './provider.ts';
 import { workflow } from './workflow.ts';
 
 const hosted = process.env.APPFORGE_HOSTED === 'true';
@@ -33,6 +33,8 @@ const instructions = [
 ].join('\n');
 const apiKey = process.env.OPENAI_API_KEY?.trim();
 const geminiKey = process.env.GEMINI_API_KEY?.trim();
+const localModelUrl = process.env.APPFORGE_LOCAL_MODEL_URL?.trim();
+const localModel = localModelUrl ? localModelProvider(localModelUrl) : undefined;
 const githubToken = process.env.APPFORGE_GITHUB_TOKEN?.trim();
 const verifierUrl = process.env.APPFORGE_VERIFIER_URL?.trim();
 const verifierToken = process.env.APPFORGE_VERIFIER_TOKEN?.trim();
@@ -42,7 +44,7 @@ const release = githubToken && verifierUrl && verifierToken && verifierSuite ? {
   publish: githubPublisher(githubToken, fetch, 'application'),
 } : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory());
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel);
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
@@ -93,7 +95,8 @@ const server = createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/api/guild') {
       const mission = store.getMission();
       const selected = mission.provider.toLowerCase();
-      const providerConfigured = selected === 'openai' ? Boolean(apiKey) : selected === 'gemini' && Boolean(geminiKey);
+      const providerConfigured = selected === 'openai' ? Boolean(apiKey)
+        : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
       return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';

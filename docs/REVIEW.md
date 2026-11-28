@@ -285,3 +285,10 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - A local MATLAB study used live web and GitHub requests to retrieve four Octave source excerpts for the editor, file browser, console, and variable workspace. A fixture supplied the mappings and model replies. Blueprint, Spark, and Quill received the evidence. Chromium verified all four entries in the report.
 - [Report screenshot](evidence/appforge-interface-inventory/scout-inventory.png) and [source locations](evidence/appforge-interface-inventory/matlab-octave.json) record the result.
 - All 21 AppForge tests, the production build, and the diff check passed. No upstream checkout was built or modified, and no MATLAB-like application was generated. Next step: a vetted source checkout and development worker for multi-file application builds.
+
+### Live local model mission and escalation
+
+- Added a loopback llama.cpp provider and smaller model inputs while preserving the full research record. The live trial exposed a nested JSON problem, now resolved using a native Scout schema. An explicit Blueprint rejection pauses the workflow and exhausted Quill retries now run the escalation review automatically.
+- `npm --prefix appforge test` passed all 26 tests. `npm --prefix appforge run build` and `git diff --check` passed.
+- [Live local run evidence](evidence/appforge-local-model/numerical-workbench-run.json) records real Qwen3 model output and token counts. Scout produced an inventory. Quill rejected the proposed standalone implementation twice, and Blueprint completed the escalation. The run paused without generating or publishing an application. No MATLAB equivalent was tested.
+- Next bounded milestone: allow an isolated source-project build to integrate a vetted runtime instead of requiring a single standalone HTML file.
