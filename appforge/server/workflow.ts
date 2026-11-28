@@ -134,7 +134,7 @@ export function workflow(store: Store, provider: Provider | undefined, instructi
         result = await call({
           model: agent.model || mission.model,
           image,
-          localMaxTokens: run.stage === 'Scout' ? 900 : 650,
+          localMaxTokens: run.stage === 'Scout' ? 4096 : 2048,
           localFormat: collectInventory ? 'scout-inventory' : undefined,
           instructions: `${instructions}\n${candidateReview
             ? 'Review the supplied application source against the brief and acceptance criteria. Give concrete corrections for defects. This is source review; execution checks follow separately.'
@@ -360,9 +360,16 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     let run = store.getRun();
     if (active || (run && (run.taskId !== taskId || run.revision !== revision))) throw new Error('Run changed or busy.');
     if (!run) run = await advance(taskId, revision);
+    const maxScoutRetries = Math.min(3, store.getMission().retryLimit);
+    for(let n=0;n<maxScoutRetries && run.stage==='Scout' && run.status==='paused';n++){
+      run=await advance(taskId,run.revision);
+    }
     if (run.applicationArtifact || run.applicationCandidate) throw new Error('Restart the mission before switching from HTML to project mode.');
     while (run.status === 'ready' && ['Scout', 'Blueprint', 'Spark'].includes(run.stage) || run.status === 'approval') {
       run = run.status === 'approval' ? approve(taskId, run.revision, true) : await advance(taskId, run.revision);
+      if(run.stage==='Scout'&&run.status==='paused'){
+        for(let n=0;n<maxScoutRetries&&run.status==='paused'&&run.stage==='Scout';n++)run=await advance(taskId,run.revision);
+      }
     }
     if (run.stage !== 'Quill' || !['ready', 'paused', 'reviewed'].includes(run.status)) return run;
     const mission = store.getMission();

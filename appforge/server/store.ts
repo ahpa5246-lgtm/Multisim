@@ -58,7 +58,7 @@ export function validateMission(input: unknown): Mission {
   const application = field(data, 'application', 120, true);
   return {
     repository, agents, application,
-    objectives: field(data, 'objectives', 2000) || `Build an original browser application based on the core workflows of ${application}. Prioritize a small working version and explain its limits.`,
+    objectives: field(data, 'objectives', 2000) || `Build an independently implemented free alternative to ${application}. Research the complete documented workflow scope; implement in verified milestones without silently reducing the goal. Report unsupported features explicitly. Choose the appropriate architecture and respect licenses.`,
     provider: field(data, 'provider', 100),
     model: field(data, 'model', 150),
     retryLimit: bounded(data, 'retryLimit', 20),

@@ -17,8 +17,11 @@ export type Provider = (request: {
   localFormat?: 'scout-inventory';
 }) => Promise<ProviderResult>;
 
+const inventorySchema = {type:'object',properties:{summary:{type:'string'},tools:{type:'array',items:{type:'object',properties:{name:{type:'string'},workflow:{type:'string'},repository:{type:['string','null']},path:{type:['string','null']}},required:['name','workflow','repository','path'],additionalProperties:false}}},required:['summary','tools'],additionalProperties:false};
+function stageSchema(inventory:boolean){return {type:'object',properties:{output:inventory?inventorySchema:{type:'string'},verdict:{type:'string',enum:['accept','revise']}},required:['output','verdict'],additionalProperties:false};}
+
 export function openAIProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image, localMaxTokens }) => {
+  return async ({ model, instructions, data, image, localMaxTokens, localFormat }) => {
     let response: Response;
     try {
       response = await send('https://api.openai.com/v1/responses', {
@@ -33,11 +36,7 @@ export function openAIProvider(key: string, send: typeof fetch = fetch): Provide
           ] }] : data, store: false, max_output_tokens: localMaxTokens ? Math.min(16000, Math.max(2500, localMaxTokens)) : 2500,
           text: { format: {
             type: 'json_schema', name: 'engineering_stage', strict: true,
-            schema: {
-              type: 'object',
-              properties: { output: { type: 'string' }, verdict: { type: 'string', enum: ['accept', 'revise'] } },
-              required: ['output', 'verdict'], additionalProperties: false,
-            },
+            schema: stageSchema(localFormat==='scout-inventory'),
           } },
         }),
       });
@@ -58,9 +57,10 @@ export function openAIProvider(key: string, send: typeof fetch = fetch): Provide
 }
 
 function parseStage(provider: string, raw: string, input?: number, output?: number): ProviderResult {
-  let value: { output?: string; verdict?: string };
+  let value: { output?: string | object; verdict?: string };
   try { value = JSON.parse(raw); }
   catch { throw new Error(`${provider} returned malformed stage output.`); }
+  if(value?.output && typeof value.output==='object' && !Array.isArray(value.output)) value.output=JSON.stringify(value.output);
   if (typeof value?.output !== 'string' || !value.output.trim() || value.output.length > 100_000 ||
       (value.verdict !== 'accept' && value.verdict !== 'revise')) {
     throw new Error(`${provider} returned an invalid stage result.`);
@@ -71,7 +71,7 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
 }
 
 export function geminiProvider(key: string, send: typeof fetch = fetch): Provider {
-  return async ({ model, instructions, data, image, localMaxTokens }) => {
+  return async ({ model, instructions, data, image, localMaxTokens, localFormat }) => {
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
@@ -92,11 +92,7 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
           generationConfig: {
             maxOutputTokens: localMaxTokens ? Math.min(16000, Math.max(4096, localMaxTokens)) : 4096,
             responseMimeType: 'application/json',
-            responseJsonSchema: {
-              type: 'object',
-              properties: { output: { type: 'string' }, verdict: { type: 'string', enum: ['accept', 'revise'] } },
-              required: ['output', 'verdict'],
-            },
+            responseJsonSchema: stageSchema(localFormat==='scout-inventory'),
           },
         }),
       });

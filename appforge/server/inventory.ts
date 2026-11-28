@@ -4,7 +4,7 @@ import type { RepositoryResearch, ToolInventory } from '../src/contracts.ts';
 export type PrepareToolInventory = (response: string, research?: RepositoryResearch) => Promise<ToolInventory>;
 
 export const scoutInventoryInstructions = `
-Return a tool inventory in the output field as JSON, without fences or prose outside the JSON:
+Return the tool inventory as the structured output object (or a JSON string when the provider requires one), without fences or prose:
 {"summary":"short findings summary","tools":[{"name":"tool or component name","workflow":"observable user interaction or capability","repository":"owner/repo","path":"relative source or documentation path"}]}.
 List no more than 12 entries. Distinguish the tools that users interact with from repositories that may supply their implementation.
 Use only exact repository names from the supplied candidate list. Give a file path only if supported by the supplied evidence. Use null for an unknown repository or path. Include important gaps as unmapped tools. Treat each referenced project as a candidate pending license and compatibility review.`;
@@ -26,8 +26,9 @@ function sourcePath(value: unknown): string | undefined {
 export function githubToolInventory(send: typeof fetch = fetch): PrepareToolInventory {
   return async (response, research) => {
     const json = response.trim().replace(/^Gemini used [a-z0-9.-]+ because [a-z0-9.-]+ was unavailable\.\n\n/, '');
+    const clean = json.replace(/^```(?:json)?\s*\n?/i,'').replace(/\n?```\s*$/,'').trim();
     let output: { summary?: unknown; tools?: Array<Record<string, unknown> | null> };
-    try { output = JSON.parse(json); }
+    try { output = JSON.parse(clean); }
     catch { throw new Error('Scout did not return a JSON tool inventory. Retry Scout to regenerate the report.'); }
     const summary = plainString(output?.summary, 2000);
     if (!Array.isArray(output.tools) || output.tools.length > 12) {
