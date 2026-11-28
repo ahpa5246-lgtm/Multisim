@@ -196,3 +196,9 @@ The production build and all seven existing tests passed. Chromium verified desk
 
 - Added source and history links, workflow stage status, a recorded desktop screenshot, browser narration, and an interactive ideal RC illustration.
 - `npm --prefix appforge run build`, `npm --prefix appforge test` (9 tests), and `git diff --check` passed. The desktop application and solver are outside this change. Next check: open the deployed Command Center and try the preview and narration on the target browser.
+
+### AppForge prototype gallery
+
+- Replaced the existing desktop screenshot in the showcase with an explicit build-status view. Added original ideal RC waveform graphics and brass gallery details. The proposal workflow still receives existing workbench evidence.
+- Steamworks screenshot guidance informed the distinction between a concept and a runnable build. No third-party artwork was imported.
+- Checked with `npm --prefix appforge run build`, `npm --prefix appforge test`, and `git diff --check`. Next milestone: define the inputs and artifact destination for an independent build.

@@ -213,9 +213,9 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         await save({ ...data.mission, agents: { ...data.mission.agents, [agent]: { ...data.mission.agents[agent], preferences } } });
       }} />)}</div>
     <Panel title="Workbench">
-      <p>AppForge runs on Render. The desktop source and development history are on GitHub.</p>
+      <p>This gallery shows AppForge concepts and build status. The current mission still uses the existing workbench as a reference.</p>
       <div className="preview-controls">
-        <a href={`https://github.com/ahpa5246-lgtm/Multisim/tree/${data.inventory.branch}/prototype`}>Desktop source ↗</a>
+        <a href={`https://github.com/ahpa5246-lgtm/Multisim/tree/${data.inventory.branch}/prototype`}>Reference source ↗</a>
         <a href={`https://github.com/ahpa5246-lgtm/Multisim/commits/${data.inventory.branch}`}>Branch history ↗</a>
       </div>
       <WorkbenchPreview run={run} taskId={task?.id} />
