@@ -24,3 +24,7 @@ jobs:
       - run: docker build -t appforge-octave:local project-runner
       - name: Execute trusted numerical reference
         run: docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=768m --pids-limit=64 --tmpfs /tmp:rw,nosuid,nodev,size=128m -v "$PWD/project-runner/reference:/work:ro" appforge-octave:local /work/smoke.m
+      - run: docker build -f project-runner/node.Dockerfile -t appforge-node:local project-runner
+      - run: docker build -f project-runner/python.Dockerfile -t appforge-python:local project-runner
+      - name: Execute multi-runtime fixtures through production adapter
+        run: node --test project-runner/execution.integration.ts
