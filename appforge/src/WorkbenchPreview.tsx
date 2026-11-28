@@ -79,6 +79,18 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
       {run.applicationArtifact.publication && <a href={run.applicationArtifact.publication.url}>View application source on GitHub</a>}
       <button type="button" onClick={() => download(run.applicationArtifact!.html, 'index.html', 'text/html')}>Download application</button>
     </div>}
+    <section className="showcase-build" aria-label="Aegis final review">
+      <h3>Aegis · Final reviewer</h3>
+      {!run?.finalReviews?.length && <p>Awaiting independent acceptance evidence.</p>}
+      {run?.finalReviews?.map((review, index) => <details key={index}>
+        <summary>Attempt {index + 1} · {review.score.toFixed(1)}% of checks passed{review.restarted && ' · Restarted'}</summary>
+        <p>Suite: {review.evidence.suite}{review.scoutQuery && ` · Scout research: ${review.scoutQuery}`}</p>
+        <ul>{review.evidence.checks.map((check, checkIndex) =>
+          <li key={checkIndex}>{check.passed ? 'Passed' : 'Failed'} · {check.name}</li>)}</ul>
+        <p className="preview-update">{review.summary}</p>
+        <ul>{roles.map(role => <li key={role}><strong>{role}:</strong> {review.corrections[role]}</li>)}</ul>
+      </details>)}
+    </section>
     {latest?.detail && <details><summary>Latest agent update · {latest.stage}</summary><p className="preview-update">{latest.detail}</p></details>}
   </div>;
 }

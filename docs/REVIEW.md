@@ -258,3 +258,10 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - The operator can start one build, verify, and publish job. A separately configured acceptance service provides check results bound to the HTML digest and suite ID. Publication creates a new GitHub branch only after all returned checks pass.
 - `npm --prefix appforge test` passed 16 tests, including the release path with fixture provider, verifier, and publisher. A test proves failure and digest mismatch block publication. The production build and diff check passed.
 - No trusted verifier deployment, generated MATLAB workbench, MATLAB runtime comparison, or live application push was verified in this run. Next milestone: provision the acceptance worker and capture comparable MATLAB reference output.
+
+### Aegis final review
+
+- Aegis is the fifth agent on the verified publication path. It sees Scout research, the current attempt's decisions, the generated artifact, and independent check results. Its report and four role directives are persisted. The numeric score is the percentage of verifier checks passed, not a claim of product parity.
+- Below 70%, the engine discards the active attempt's output and research and starts from Scout with corrections, preserving the audit log and cumulative token usage. The configured retry limit bounds rebuilds. GitHub publication also requires every check to pass and Aegis to accept.
+- `npm --prefix appforge test` passed 17 tests including a 50% to 100% fixture rebuild. The production build and diff check passed.
+- [MATLAB R2026a CI](https://github.com/ahpa5246-lgtm/Multisim/actions/runs/46176605001) compared 101 recorded samples from the manually built Control Studio example. Maximum time error was zero and maximum response error was 5.5511151231257827e-16, within 1e-12. The check did not compare pixels or an agent-generated build.

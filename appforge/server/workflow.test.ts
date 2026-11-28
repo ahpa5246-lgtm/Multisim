@@ -262,7 +262,7 @@ test('automatic publication requires passing evidence for the exact generated ap
   const store = openStore(':memory:', []);
   try {
     const mission = store.saveMission({ ...initialMission, repository: 'https://github.com/example/verified',
-      application: 'Student workbench', objectives: 'Run a numerical exercise.', provider: 'OpenAI', model: 'fixture' });
+      application: 'Student workbench', objectives: 'Run a numerical exercise.', provider: 'OpenAI', model: 'fixture', retryLimit: 0 });
     const [task] = store.listTasks();
     const html = '<!doctype html><html><body>Workbench</body></html>';
     const { artifactDigest } = await import('./verify.ts');
@@ -291,5 +291,44 @@ test('automatic publication requires passing evidence for the exact generated ap
     assert.equal(run.applicationArtifact?.publication?.branch, 'appforge/application-test');
     await engine.buildAndPublishApplication(task.id, run.revision);
     assert.equal(publications, 1);
+  } finally { store.close(); }
+});
+
+test('fifth agent restarts below 70 percent and sends corrections to all four agents', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    store.saveMission({ ...initialMission, repository: 'https://github.com/example/restart',
+      application: 'Coursework', objectives: 'Exercise a reference workflow.', provider: 'OpenAI', model: 'fixture', retryLimit: 1 });
+    const [task] = store.listTasks();
+    const html = '<!doctype html><html><body>Coursework</body></html>';
+    const { artifactDigest } = await import('./verify.ts');
+    let verificationCount = 0;
+    let reportCount = 0;
+    const corrected = new Set();
+    const engine = workflow(store, async ({ instructions, data }) => {
+      const input = JSON.parse(data);
+      if (instructions.includes('You are Aegis')) {
+        reportCount++;
+        assert.equal(input.scoutResearch.query, 'coursework');
+        return { verdict: 'accept', output: 'Compare independent reference outputs before proceeding.' };
+      }
+      if (input.corrections && input.role) corrected.add(input.role);
+      return { verdict: 'accept', output: instructions.includes('standalone browser application') ? html : 'Stage complete.' };
+    }, 'rules', undefined, undefined, undefined, async () => ({ query: 'coursework', candidates: [] }), {
+      verify: async () => {
+        verificationCount++;
+        return { digest: artifactDigest(html), suite: 'reference', checks: [
+          { name: 'reference result', passed: true },
+          { name: 'files and variables', passed: verificationCount > 1 },
+        ] };
+      },
+      publish: async () => ({ branch: 'appforge/application-test', url: 'https://github.com/example/restart/blob/test/index.html' }),
+    });
+    const run = await engine.buildAndPublishApplication(task.id, undefined);
+    assert.deepEqual([...corrected].sort(), ['Blueprint', 'Quill', 'Scout', 'Spark']);
+    assert.deepEqual(run.finalReviews?.map(review => review.score), [50, 100]);
+    assert.equal(reportCount, 2);
+    assert.equal(run.events.filter(event => event.stage === 'Scout' && event.kind === 'started').length, 2);
+    assert.ok(run.applicationArtifact?.publication);
   } finally { store.close(); }
 });

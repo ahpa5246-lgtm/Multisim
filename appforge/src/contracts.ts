@@ -54,8 +54,8 @@ export type RunStage = Role | 'Escalation';
 export type RunStatus = 'ready' | 'working' | 'approval' | 'paused' | 'reviewed';
 export type RunEvent = {
   timestamp: string;
-  stage: RunStage;
-  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact' | 'published' | 'verification';
+  stage: RunStage | 'Aegis';
+  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact' | 'published' | 'verification' | 'final-review';
   detail?: string;
   usage?: { input: number; output: number };
 };
@@ -70,6 +70,14 @@ export type ApplicationVerification = {
   suite: string;
   checks: { name: string; passed: boolean }[];
 };
+export type FinalReview = {
+  score: number;
+  evidence: ApplicationVerification;
+  scoutQuery?: string;
+  summary: string;
+  corrections: Record<Role, string>;
+  restarted: boolean;
+};
 export type GuildRun = {
   taskId: string;
   stage: RunStage;
@@ -78,6 +86,8 @@ export type GuildRun = {
   revision: number;
   events: RunEvent[];
   research?: RepositoryResearch;
+  finalReviews?: FinalReview[];
+  attemptStart?: number;
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };
   artifact?: { markdown: string; publication?: { branch: string; url: string } };
 };
