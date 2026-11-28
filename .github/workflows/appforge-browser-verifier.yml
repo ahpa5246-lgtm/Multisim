@@ -1,0 +1,21 @@
+name: AppForge browser verifier
+on:
+  push:
+    branches: [appforge/experimental-development]
+    paths:
+      - .github/workflows/appforge-browser-verifier.yml
+      - appforge/verifier/**
+      - examples/control-studio/index.html
+      - docs/evidence/control-studio/scipy-step.csv
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: node --test appforge/verifier/suite.test.mjs
+      - run: docker build -t appforge-browser-verifier:ci appforge/verifier
+      - name: Test authenticated isolated acceptance service
+        run: node appforge/verifier/smoke.mjs "$(docker image inspect --format '{{.Id}}' appforge-browser-verifier:ci)"

@@ -271,3 +271,10 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - Scout now gathers public documentation leads and visual references by application name alongside GitHub discovery. It can send a bounded Wikimedia image to the configured model, persists only reference metadata, and forwards the report to planning, generation, and final review.
 - [Local MATLAB trial](evidence/appforge-target-references/matlab-scout.json): live endpoints returned six web links, two image references, and four repository candidates. A fixture model received the fetched image in Scout and the persisted report in Blueprint. Chromium checked the Reports UI and [captured it](evidence/appforge-target-references/references-panel.png).
 - The server tests, production build and diff check passed. The trial did not generate a MATLAB-like application with a live provider or compare an interface to MATLAB R2026a. Next check: run the deployed workflow with a vision-capable provider and verify a generated workbench against a versioned acceptance suite.
+
+### Browser acceptance worker
+
+- Added a separate verifier service that runs operator-authored interaction and numeric CSV checks against the exact HTML digest in isolated Chromium. It refuses to start on a Docker host without cgroup limits.
+- The 19 existing AppForge tests and two verifier unit tests passed. A host Chromium run exercised the runner with the trusted manual Control Studio example: all 101 SciPy reference samples passed, an unstable model could not export, and a deliberately doubled response failed the numeric check.
+- Local Docker deployment is blocked: the first image build ran out of disk and its temporary layers were removed. The smaller image build hit dependency retrieval issues, and the local Docker daemon reports no cgroup driver. The separate GitHub workflow tests the full authenticated worker on a runner with resource controls.
+- No live model credentials or hosted session were available, so no agent-generated MATLAB-compatible workbench was produced. Next check: verify the worker in CI and connect it to a deployed AppForge mission with a trusted reference suite.

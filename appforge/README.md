@@ -77,3 +77,6 @@ Search excerpts, image source links, and reported licenses appear in
 within the size limit, Scout receives it as visual input. Use a model that
 accepts image input. The other agents receive the reference report and Scout's
 findings. Search results are leads and may describe different releases.
+
+For a verifier implementation that runs trusted browser acceptance suites in
+Docker, see [the browser acceptance worker](verifier/README.md).
