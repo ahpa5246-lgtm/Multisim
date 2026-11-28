@@ -1,0 +1,307 @@
+{
+  "baseline": "42e0ab24fc6e15fc4eaab75887532241d8231fc3",
+  "branch": "appforge/experimental-development",
+  "surfaces": [
+    {
+      "path": "prototype",
+      "role": "Tk desktop editor with ngspice subprocess adapter"
+    },
+    {
+      "path": "upstream/qucs-s",
+      "role": "Separate Qt editor",
+      "revision": "46e47e8fabe852a9d6aab41d8a612ff5a78370c1",
+      "children": {
+        "qucs-s-spar-viewer": "b8ff90f4704010535e7b22de539c72116d00c365",
+        "qucsator_rf": "951bfedf5210654fc82309c2054bef922e4dcaac",
+        "rxcalc": "8ece6c4876e83771ad65f1b7bdbd938069f95430"
+      }
+    },
+    {
+      "path": "scripts",
+      "role": "Build, import and solver verification"
+    },
+    {
+      "path": "tests",
+      "role": "RC validator unit tests"
+    },
+    {
+      "path": "prototype/tests",
+      "role": "Workbench unit, native Tk and real solver tests"
+    },
+    {
+      "path": ".github/workflows",
+      "role": "Linux desktop and Python verification"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "Current Tk, ngspice and screenshot workflow",
+      "url": "https://github.com/ahpa5246-lgtm/Multisim/actions/runs/40372119120",
+      "result": "success"
+    },
+    {
+      "label": "Current desktop foundation",
+      "url": "https://github.com/ahpa5246-lgtm/Multisim/actions/runs/40372119400",
+      "result": "simulation passed; Qt compilation cancelled"
+    },
+    {
+      "label": "Earlier successful desktop foundation",
+      "url": "https://github.com/ahpa5246-lgtm/Multisim/actions/runs/40371538719",
+      "result": "simulation and desktop passed at 089c25d"
+    }
+  ],
+  "features": [
+    {
+      "id": "qucs-qt",
+      "feature": "Qucs-S Qt desktop",
+      "status": "Implemented but partially verified",
+      "paths": [
+        "upstream/qucs-s",
+        "scripts/build.py"
+      ],
+      "evidence": "Earlier Linux CI built the same upstream pin. At baseline the compile job was cancelled. No local build or interaction.",
+      "next": "Re-run native compile and interactively capture, save and simulate."
+    },
+    {
+      "id": "capture",
+      "feature": "Tk schematic capture and native projects",
+      "status": "Implemented and verified",
+      "paths": [
+        "prototype/workbench/app.py",
+        "prototype/workbench/core.py",
+        "prototype/tests/test_workspace.py",
+        "prototype/tests/test_core.py",
+        "prototype/tests/test_classic_ui.py"
+      ],
+      "evidence": "Current CI runs real Tk actions and circuit document tests, including placement, undo, rotation, connections and JSON persistence.",
+      "next": "Preserve; verify Windows separately."
+    },
+    {
+      "id": "rc-reference",
+      "feature": "Standalone RC transient reference",
+      "status": "Implemented and verified",
+      "paths": [
+        "scripts/verify_rc.py",
+        "examples/rc.cir",
+        "tests/test_rc.py"
+      ],
+      "evidence": "Six validator tests use synthetic arrays; current CI simulation job separately runs real ngspice and checks analytic error.",
+      "next": "Preserve."
+    },
+    {
+      "id": "solver",
+      "feature": "Tk transient, operating point, DC sweep and AC sweep",
+      "status": "Implemented and verified",
+      "paths": [
+        "prototype/workbench/spice.py",
+        "prototype/tests/test_spice.py",
+        "prototype/tests/test_course.py"
+      ],
+      "evidence": "Current CI tests real ngspice transient, diode/switch, divider, gain/phase and course analyses; compiler and malformed-output tests are separate.",
+      "next": "Preserve adapter and analysis semantics."
+    },
+    {
+      "id": "cancel",
+      "feature": "Asynchronous run and cancellation",
+      "status": "Implemented but partially verified",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/tests/test_spice.py"
+      ],
+      "evidence": "Cancellation test uses a real sleeping subprocess as a solver stand-in; code separately rejects stale document results.",
+      "next": "Retain; test ngspice cancellation independently if changing it."
+    },
+    {
+      "id": "scope",
+      "feature": "Scope and cursors",
+      "status": "Partially implemented",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/tests/test_workspace.py",
+        "prototype/scripts/capture_am_example.py"
+      ],
+      "evidence": "Real captured traces and native cursor interactions; current CI captures AM with real ngspice.",
+      "next": "Triggering, calibrated timebase and physical placement remain gaps."
+    },
+    {
+      "id": "generator",
+      "feature": "Function generator and AM example",
+      "status": "Implemented and verified",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/workbench/spice.py",
+        "prototype/tests/test_am.py"
+      ],
+      "evidence": "Source syntax/deck checks and real waveform tests; current CI captures the native generator and real AM oscilloscope.",
+      "next": "Preserve existing DC/sine/square/triangle/AM paths."
+    },
+    {
+      "id": "meter",
+      "feature": "Voltage, current, frequency and mean power meters",
+      "status": "Partially implemented",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/workbench/measurements.py",
+        "prototype/tests/test_measurements.py",
+        "prototype/tests/test_workspace.py"
+      ],
+      "evidence": "Native probe and measurement coverage plus synthetic vector checks.",
+      "next": "Resistance and arbitrary load power need electrical fixtures."
+    },
+    {
+      "id": "logic-spectrum",
+      "feature": "Logic traces and voltage spectrum",
+      "status": "Partially implemented",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/workbench/measurements.py",
+        "prototype/tests/test_measurements.py"
+      ],
+      "evidence": "Thresholded analog traces and sampled FFT; synthetic frequency/alias regressions and historical real-vector evidence.",
+      "next": "Digital simulation, protocol decode and calibrated PSD are separate work."
+    },
+    {
+      "id": "bode",
+      "feature": "Bode display and AC source selection",
+      "status": "Implemented and verified",
+      "paths": [
+        "prototype/workbench/instruments.py",
+        "prototype/tests/test_spice.py",
+        "prototype/tests/test_workspace.py"
+      ],
+      "evidence": "RC cutoff test asserts gain and phase from real ngspice; native AC selection tested with course circuits.",
+      "next": "Preserve sweep feature while adding exact frequency measurements."
+    },
+    {
+      "id": "single-ac",
+      "feature": "Single-frequency AC measurements",
+      "status": "Planned but not implemented",
+      "paths": [
+        "prototype/workbench/spice.py",
+        "prototype/workbench/instruments.py"
+      ],
+      "evidence": "Analysis dispatch supports tran/op/dc/ac, with decade sweep for AC.",
+      "next": "Add an exact one-point linear analysis and differential phasor readout."
+    },
+    {
+      "id": "evidence-export",
+      "feature": "Simulation evidence export",
+      "status": "Implemented but partially verified",
+      "paths": [
+        "prototype/workbench/spice.py",
+        "prototype/tests/test_spice.py"
+      ],
+      "evidence": "Real transient integration test checks exported deck and CSV existence; code also writes raw table and solver log.",
+      "next": "Check schema/value compatibility if extending export."
+    },
+    {
+      "id": "catalog",
+      "feature": "Model catalog, device families, semantic nets, BOM and diagnostics",
+      "status": "Partially implemented",
+      "paths": [
+        "prototype/workbench/devices.py",
+        "prototype/workbench/core.py",
+        "prototype/workbench/library_ui.py",
+        "prototype/tests/test_devices.py",
+        "prototype/workbench/data/THIRD_PARTY.md"
+      ],
+      "evidence": "Native picker, models and persistence tests; real BJT library sweep, follower and selected device checks.",
+      "next": "Full manufacturer accuracy, model breadth and production ERC remain outside current evidence."
+    },
+    {
+      "id": "course",
+      "feature": "Electronics II exercises",
+      "status": "Partially implemented",
+      "paths": [
+        "prototype/workbench/course.py",
+        "prototype/tests/test_course.py",
+        "docs/COURSE_COVERAGE.md"
+      ],
+      "evidence": "87 bounded fixtures with numerical checks, current CI test suite and historical solver evidence.",
+      "next": "Course ledger names exercises and tolerance/parameter flows without coverage."
+    },
+    {
+      "id": "ew-metadata",
+      "feature": "Read-only Electronics Workbench metadata",
+      "status": "Implemented but partially verified",
+      "paths": [
+        "prototype/workbench/interop.py",
+        "prototype/tests/test_interop.py"
+      ],
+      "evidence": "Synthetic containers and filesystem edge tests cover a bounded metadata reader.",
+      "next": "Validate against a genuine legally supplied fixture."
+    },
+    {
+      "id": "ms14",
+      "feature": "Native .ms14 conversion and roundtrip",
+      "status": "Blocked by missing dependencies or evidence",
+      "paths": [
+        "docs/INTEROPERABILITY_RESEARCH.md"
+      ],
+      "evidence": "No genuine fixture or native NI roundtrip evidence; metadata inspection does not decode circuits.",
+      "next": "Obtain fixture and NI-side reference before format mapping."
+    },
+    {
+      "id": "windows",
+      "feature": "Windows installer and native runtime acceptance",
+      "status": "Blocked by missing dependencies or evidence",
+      "paths": [
+        "prototype/START_WINDOWS.bat",
+        "docs/PARITY.md"
+      ],
+      "evidence": "Launcher exists; native Windows workflow and installer unverified.",
+      "next": "Run native Windows checks and clean installation."
+    },
+    {
+      "id": "ni-reference",
+      "feature": "NI numerical and interoperability comparison",
+      "status": "Blocked by missing dependencies or evidence",
+      "paths": [
+        "docs/PARITY.md"
+      ],
+      "evidence": "No identified NI runtime or matched raw model outputs.",
+      "next": "Use equivalent circuits, versions, models and tolerances."
+    },
+    {
+      "id": "advanced-analysis",
+      "feature": "Noise, distortion, RF, temperature, tolerance and Monte Carlo",
+      "status": "Planned but not implemented",
+      "paths": [
+        "docs/OPEN_SOURCE_AUDIT.md",
+        "prototype/workbench/spice.py"
+      ],
+      "evidence": "Current Tk analysis dispatch does not implement these workflows.",
+      "next": "Research each bounded adapter and numeric fixture separately."
+    },
+    {
+      "id": "digital",
+      "feature": "Digital/HDL and logic instrument families",
+      "status": "Planned but not implemented",
+      "paths": [
+        "docs/OPEN_SOURCE_AUDIT.md"
+      ],
+      "evidence": "Tk threshold display is an analog postprocessor.",
+      "next": "Require real digital model/timing evidence."
+    },
+    {
+      "id": "pcb-hierarchy",
+      "feature": "PCB exchange, hierarchical sheets and buses",
+      "status": "Planned but not implemented",
+      "paths": [
+        "docs/OPEN_SOURCE_AUDIT.md"
+      ],
+      "evidence": "No Tk mapping or verified exchange workflow.",
+      "next": "Preserve circuit project compatibility when expanding schema."
+    },
+    {
+      "id": "upstream-feature-parity",
+      "feature": "Individual Qucs-S RF and digital tool behavior",
+      "status": "Unknown — requires investigation",
+      "paths": [
+        "upstream/qucs-s"
+      ],
+      "evidence": "Source and child pins are present; this audit did not run individual RF or digital workflows.",
+      "next": "Investigate per milestone and verify on the running Qt binary."
+    }
+  ]
+}

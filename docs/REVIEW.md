@@ -142,3 +142,10 @@ CI caught Python3.11 rejecting a reused quote inside the new course-UI f-string,
 - At branch revision `2432d365d`, Linux workbench workflow: **passed** including Python compile and GUI tests; subsequent screenshot expansion is retested by the pull request workflow.
 - Blocking parity gates: specific NI release pixel comparison unperformed; Windows high-DPI/manual click audit still needed; native Multisim project format interoperability, advanced instrumentation and equivalent NI simulation outputs still missing.
 - Acceptance: screenshots must contain a readable menus/toolbars/workspace with real RC wiring and modal picker; new GUI tests must pass before merging.
+
+## AppForge Phase 0 — 2026-11-28
+
+- Local experimental branch starts at `42e0ab2`. Recursive Qucs-S pins confirmed.
+- Independent Ubuntu/ngspice 42/Xvfb baseline: 6 root and 63 prototype tests passed, zero skips. All 87 course fixtures passed. Standalone RC maximum sample error was 14.682 µV.
+- Current remote workbench and RC jobs passed. Current Qt job was cancelled at compilation, with an earlier Linux build success recorded separately.
+- See [audit](APPFORGE_AUDIT.md) and [inventory](APPFORGE_INVENTORY.json) for commands, evidence limits and per-feature findings. The next bounded AppForge milestone is the local Phase 1 foundation.
