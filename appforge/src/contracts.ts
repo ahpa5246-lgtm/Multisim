@@ -95,6 +95,7 @@ export type FinalReview = {
   corrections: Record<Role, string>;
   restarted: boolean;
 };
+export type ProviderStageRecord = {role:'Scout'|'Blueprint'|'Quill'|'Aegis';scope:string;level:string;verdict:'accept'|'revise';output:string};
 export type SparkCheckpoint = {
   phase: 'architecture' | 'planning' | 'implementation' | 'integration' | 'complete';
   architecture?: string;
@@ -117,6 +118,7 @@ export type GuildRun = {
   toolInventory?: ToolInventory;
   finalReviews?: FinalReview[];
   attemptStart?: number;
+  agentStages?: ProviderStageRecord[];
   sparkCheckpoint?: SparkCheckpoint;
   projectCandidate?: { version: 1; entry: string; files: { path: string; content: string }[] };
   projectVerification?: { digest: string; checks: { requirementId: string; passed: boolean; evidence: string }[] };

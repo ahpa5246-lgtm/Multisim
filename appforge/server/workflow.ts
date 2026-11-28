@@ -1,3 +1,4 @@
+import { runAgentStages, type StageRole } from './agent-stages.ts';
 import type { ProjectRelease } from './project-release.ts';
 import { assertProjectRelease, projectDigest } from './project-bundle.ts';
 import { generateProject, reviewProject } from './project-agent.ts';
@@ -332,6 +333,25 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     return run;
   }
 
+  async function projectStages(run: GuildRun, mission: Mission, role: StageRole, scope: string, context: unknown) {
+    let current = run;
+    const report = await runAgentStages(ensureProvider(mission), mission, role, scope, context, {
+      records: current.agentStages ?? [],
+      beforeCall: () => checkBudget(current, mission),
+      record: (record, result) => {
+        current = save(current, {agentStages:[...(current.agentStages??[]),record]}, {kind:'completed',detail:role+' / '+record.level+' ['+record.verdict+']',usage:result.usage});
+      },
+      enrich: role === 'Scout' ? async (level, prior) => {
+        if (level !== 'Repository Hunter' && level !== 'Research Validator') return undefined;
+        const focus = prior.map(p=>p.output).join('\n').slice(0,6000);
+        const focused = {...mission, objectives:mission.objectives+'\n'+focus};
+        const results = await Promise.allSettled([discover?.(focused),discoverTarget?.(focused)]);
+        return results.map(r=>r.status==='fulfilled'?r.value:undefined).map((v,i)=>i===1&&v&&'references' in v?v.references:v);
+      } : undefined,
+    });
+    return {run:current,report};
+  }
+
   async function buildProject(taskId: string, revision: number | undefined): Promise<GuildRun> {
     let run = store.getRun();
     if (active || (run && (run.taskId !== taskId || run.revision !== revision))) throw new Error('Run changed or busy.');
@@ -345,7 +365,13 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     const call = ensureProvider(mission);
     active = true;
     try {
-      const research = { repository: run.research, references: run.targetReferences, inventory: run.toolInventory, decisions: run.events.filter(e => e.kind === 'completed').map(e => ({stage: e.stage, detail: e.detail})) };
+      const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed').map(e=>({stage:e.stage,detail:e.detail}))};
+      const scout = await projectStages(run,mission,'Scout','research-v1',baseline);
+      run=scout.run;
+      const blueprint=await projectStages(run,mission,'Blueprint','plan-v1',{baseline,scout:scout.report.records});
+      run=blueprint.run;
+      if(scout.report.verdict==='revise'||blueprint.report.verdict==='revise') return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps. Publication blocked.'});
+      const research={...baseline,scout:scout.report.records,blueprint:blueprint.report.records};
       for (let attempt = 0; attempt <= mission.retryLimit; attempt++) {
         if (run.projectReview?.verdict === 'accept') return run;
         checkBudget(run, mission);
@@ -358,13 +384,17 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         });
         run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         checkBudget(run, mission);
-        const review = await reviewProject(call, mission, generated.project, research);
+        const reviewLevels=await projectStages(run,mission,'Quill',projectDigest(generated.project),{research,project:generated.project});
+        run=reviewLevels.run;
+        checkBudget(run,mission);
+        const review = await reviewProject(call, mission, generated.project, {research,levels:reviewLevels.report.records});
+        if(reviewLevels.report.verdict==='revise'){review.verdict='revise';review.feedback=reviewLevels.report.feedback+'\n'+review.feedback;}
         run = save(run, {projectReview: {digest: review.digest, verdict: review.verdict, feedback: review.feedback}, status: review.verdict === 'accept' ? 'reviewed' : 'paused'}, {kind: review.verdict === 'accept' ? 'completed' : 'failed', detail: review.feedback, usage: review.usage});
         if (review.verdict === 'accept') return run;
       }
       return run;
     } catch (error) {
-      return save(run, {status:'paused'}, {kind:'verification',detail:error instanceof Error ? error.message : 'Spark failed'});
+      return save(store.getRun() ?? run, {status:'paused'}, {kind:'verification',detail:error instanceof Error ? error.message : 'Project workflow failed'});
     } finally { active = false; }
   }
 
@@ -386,8 +416,15 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         }
         if (run.projectReview?.verdict === 'accept') {
           run = save(run, {projectVerification: evidence}, {kind:'verification', detail:'All mandatory independent checks passed.'});
+          const audit=await projectStages(run,mission,'Aegis',projectDigest(project),{requirements:projectRelease.requirements,evidence,review:run.projectReview,research:run.agentStages?.filter(x=>x.role==='Scout'||x.role==='Blueprint')});
+          run=audit.run;
+          if(audit.report.verdict==='revise'){
+            run=save(run,{status:'paused',projectReview:{digest:projectDigest(project),verdict:'revise',feedback:audit.report.feedback}},{kind:'verification',detail:'Aegis rejected release.'});
+            if(attempt>=mission.retryLimit)return run;
+          }else{
           const publication = await projectRelease.publish(mission.repository, project, evidence);
           return save(run, {projectPublication:publication}, {kind:'published',detail:'Verified project published to '+publication.branch});
+          }
         }
       } finally { active = false; }
       run = await buildProject(taskId, run.revision);

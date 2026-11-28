@@ -233,6 +233,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured || !data.projectPublishingConfigured} onClick={() => void submit('build-project-publish', task.id)}>Verify and publish multi-file project</button>
             {!data.projectPublishingConfigured && <p className="subtle">Independent project verifier is not configured. Publication is disabled.</p>}
           </>}
+          {Boolean(run?.agentStages?.length) && <details open><summary>Specialist agent stages ({run?.agentStages?.length})</summary>{run?.agentStages?.map((stage,index)=><details key={index}><summary>{stage.role} / {stage.level} — {stage.verdict}</summary><pre>{stage.output}</pre></details>)}</details>}
           {run?.sparkCheckpoint && <p role="status">Spark: {run.sparkCheckpoint.phase} · {run.sparkCheckpoint.files.length}/{run.sparkCheckpoint.plan?.files.length ?? '?'} files · integration round {run.sparkCheckpoint.integrationRound}</p>}
           {run?.projectCandidate && <details open><summary>Project files ({run.projectCandidate.files.length})</summary>
             <p>Entry: <code>{run.projectCandidate.entry}</code></p>
