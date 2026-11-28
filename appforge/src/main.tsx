@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Marquee } from './components/ui/marquee.tsx';
 import { InteractiveHoverButton } from './components/ui/interactive-hover-button.tsx';
 import type { FormEvent, ReactNode } from 'react';
@@ -7,8 +7,6 @@ import { createRoot } from 'react-dom/client';
 import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import './style.css';
-
-const BackgroundCubesGrid = lazy(() => import('./components/ui/background-cubes-grid.tsx'));
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
 type Section = typeof sections[number];
@@ -179,9 +177,6 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
   }
   return <>
     <div className="guild-banner" aria-hidden="true">
-      <div className="guild-cubes"><Suspense fallback={null}><BackgroundCubesGrid
-        cellSize={38} amplitude={0.8} glow={1.5} idleRipples idleDelay={0.8} topColor="#253437" leftColor="#111e27" rightColor="#705131" glowColor="#ffc478"
-      /></Suspense></div>
       <div className="banner-medallion">✦</div>
     </div>
     <div className="guild-ticker" data-paused={tickerPaused}>
@@ -316,7 +311,22 @@ function Courier() {
   </Panel>;
 }
 
+const sectionEase = [0.22, 0.61, 0.36, 1] as const;
+
+function SectionView({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  return <motion.div className="section-view" data-exiting={!present}
+    inert={!present} aria-hidden={!present || undefined}
+    initial={{ opacity: 0, scale: .975 }}
+    animate={{ opacity: 1, scale: 1 }}
+    exit={{ opacity: 0, scale: .985 }}
+    transition={{ duration: .35, ease: sectionEase }}>
+    {children}
+  </motion.div>;
+}
+
 function App() {
+  const reduceMotion = useReducedMotion();
   const [section, setSection] = useState<Section>('Command Center');
   const [data, setData] = useState<GuildSnapshot>();
   const [error, setError] = useState('');
@@ -375,27 +385,37 @@ function App() {
     } finally { setAdvancing(false); }
   }
 
+  const sectionContent = <>
+    <header><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></header>
+    {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
+    {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
+    {data && section === 'Blueprints & Reports' && <Reports data={data} />}
+    {data && section === 'Memory Vault' && <Memory />}
+    {data && section === 'Courier & Alerts' && <Courier />}
+  </>;
+
   return <div className="shell">
     <a className="skip" href="#content">Skip to content</a>
     <aside className="sidebar">
       <div className="brand"><span className="crest" aria-hidden="true">◆</span><span>AppForge<strong>Guild</strong></span></div>
       <nav aria-label="Main navigation">{sections.map((name, index) =>
         <button key={name} aria-current={section === name ? 'page' : undefined} onClick={() => setSection(name)}>
-          <span aria-hidden="true">{icons[index]}</span>{name}
+          {section === name && (reduceMotion
+            ? <span className="nav-indicator" aria-hidden="true" />
+            : <motion.span className="nav-indicator" layoutId="guild-nav-indicator" aria-hidden="true"
+                transition={{ duration: .25, ease: sectionEase }} />)}
+          <span className="nav-icon" aria-hidden="true">{icons[index]}</span><span className="nav-label">{name}</span>
         </button>)}</nav>
       <div className="local"><span className={data ? 'online' : ''} />{data ? 'Connected' : 'Connecting'}</div>
     </aside>
     <main id="content">
-      <header><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></header>
+      <div className="section-stage">
+        {reduceMotion ? sectionContent : <AnimatePresence initial={false}>
+          <SectionView key={section}>{sectionContent}</SectionView>
+        </AnimatePresence>}
+      </div>
       {error && <Panel title="Connection unavailable"><p role="alert">{error}</p><button onClick={() => setAttempt(attempt + 1)}>Retry connection</button></Panel>}
       {!data && !error && <p role="status">Loading guild…</p>}
-      {data && <>
-        {section === 'Command Center' && <Command data={data} act={act} save={save} />}
-        {section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
-        {section === 'Blueprints & Reports' && <Reports data={data} />}
-        {section === 'Memory Vault' && <Memory />}
-        {section === 'Courier & Alerts' && <Courier />}
-      </>}
     </main>
   </div>;
 }

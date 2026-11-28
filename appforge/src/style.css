@@ -48,8 +48,8 @@ p:last-child { margin-bottom: 0; }
 .crest { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; color: #e2a759; background: #3b2c2b; border: 2px solid #8f6945; box-shadow: inset 0 0 0 3px #271e25; }
 nav { display: grid; gap: .45rem; }
 nav button { display: flex; align-items: center; gap: .7rem; text-align: left; padding: .68rem; border-color: transparent; color: var(--muted); background: transparent; }
-nav button[aria-current] { color: #ffe5af; border-color: #87623f; background: #3e2f2c; }
-nav button span { color: #d49c58; width: 1.2rem; text-align: center; }
+nav button[aria-current] { color: #ffe5af; background: transparent; }
+nav .nav-icon { color: #d49c58; width: 1.2rem; text-align: center; }
 .local { margin: auto 0 0; padding: 1.3rem .65rem 0; color: var(--muted); font-size: .85rem; }
 .local span { display: inline-block; width: .5rem; height: .5rem; margin-right: .55rem; background: #958c91; }
 .local span.online { background: #a8c88c; }
@@ -247,7 +247,6 @@ header h1, .section-heading { color: var(--gold); text-shadow: 2px 3px #0b1018; 
 }
 
 .guild-banner { position: relative; isolation: isolate; }
-.guild-cubes { position: absolute; inset: 0; overflow: hidden; opacity: .74; mix-blend-mode: screen; mask-image: linear-gradient(105deg, #000 8%, #000b 42%, transparent 86%); }
 .banner-medallion { z-index: 1; }
 .guild-marquee { --duration: 34s; color: var(--gold); max-width: 54rem; margin: 0 auto 1rem; }
 .guild-marquee > div { min-width: 100%; }
@@ -289,7 +288,6 @@ body:has(.agent-dialog[open]) { overflow: hidden; }
   .guild-marquee > div, .agent-dialog::backdrop, .dossier-sparks i { animation: none; }
   .guild-marquee > div { flex-wrap: wrap; }
   .guild-marquee > div[aria-hidden] { display: none; }
-  .guild-cubes::before { animation: none; }
   .guild-action * { transition: none; }
 }
 .guild-ticker { display: flex; align-items: center; gap: .5rem; max-width: 55rem; margin: 0 auto 1rem; }
@@ -299,18 +297,17 @@ body:has(.agent-dialog[open]) { overflow: hidden; }
 .guild-ticker:focus-within .guild-marquee > div { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .guild-ticker > button { display: none; } }
 
-.guild-cubes::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    conic-gradient(from 30deg at 50% 70%, #967045 60deg, #3e392c 0 180deg, #544b35 0 240deg, #967045 0)
-    0 0 / 38px 42px;
-  opacity: .5;
-  animation: cube-fallback-glow 3.6s ease-in-out infinite alternate;
+
+nav button { position: relative; isolation: isolate; transition: color 250ms ease; }
+nav button[aria-current]:hover { background: transparent; }
+nav .nav-indicator {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border: 1px solid #a67d4d;
+  background: linear-gradient(#584531, #382b23);
+  box-shadow: inset 0 0 0 1px #392b21, 0 0 10px #d9a35d26;
 }
-.guild-cubes:has(canvas[data-ready])::before { display: none; }
-@keyframes cube-fallback-glow { to { opacity: .72; } }
-@media (prefers-reduced-motion: reduce) {
-  .guild-cubes::before { animation: none; }
-}
+nav button[aria-current] .nav-icon { color: #ffe5af; }
+.section-stage { position: relative; display: flow-root; }
+.section-view { transform-origin: top center; display: flow-root; }
+.section-view[data-exiting=true] { position: absolute; inset: 0 0 auto; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { nav button { transition: none; } }
