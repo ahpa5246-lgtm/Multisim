@@ -257,3 +257,39 @@ test('one automatic build uses an app name and repository to produce an artifact
     assert.ok(run.events.some(event => event.detail === 'Operator selected automatic plan advancement.'));
   } finally { store.close(); }
 });
+
+test('automatic publication requires passing evidence for the exact generated application', async () => {
+  const store = openStore(':memory:', []);
+  try {
+    const mission = store.saveMission({ ...initialMission, repository: 'https://github.com/example/verified',
+      application: 'Student workbench', objectives: 'Run a numerical exercise.', provider: 'OpenAI', model: 'fixture' });
+    const [task] = store.listTasks();
+    const html = '<!doctype html><html><body>Workbench</body></html>';
+    const { artifactDigest } = await import('./verify.ts');
+    let outcome: 'fail' | 'mismatch' | 'pass' = 'fail';
+    let publications = 0;
+    const engine = workflow(store, async ({ instructions }) => ({ verdict: 'accept',
+      output: instructions.includes('standalone browser application') ? html : 'Review complete.' }),
+    'rules', undefined, undefined, undefined, undefined, {
+      verify: async () => ({ digest: artifactDigest(outcome === 'mismatch' ? 'other output' : html),
+        suite: 'fixture-suite', checks: [{ name: 'Reference comparison', passed: outcome !== 'fail' }] }),
+      publish: async (repository, content) => {
+        assert.equal(repository, mission.repository);
+        assert.equal(content, html);
+        publications++;
+        return { branch: 'appforge/application-test', url: 'https://github.com/example/verified/blob/test/index.html' };
+      },
+    });
+    let run = await engine.buildAndPublishApplication(task.id, undefined);
+    assert.equal(run.applicationArtifact?.verification?.checks[0].passed, false);
+    assert.equal(publications, 0);
+    outcome = 'mismatch';
+    await assert.rejects(() => engine.buildAndPublishApplication(task.id, run.revision), /does not match/);
+    assert.equal(publications, 0);
+    outcome = 'pass';
+    run = await engine.buildAndPublishApplication(task.id, run.revision);
+    assert.equal(run.applicationArtifact?.publication?.branch, 'appforge/application-test');
+    await engine.buildAndPublishApplication(task.id, run.revision);
+    assert.equal(publications, 1);
+  } finally { store.close(); }
+});

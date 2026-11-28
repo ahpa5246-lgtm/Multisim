@@ -1,3 +1,4 @@
+import { artifactDigest, type VerifyApplication } from './verify.ts';
 import type { DiscoverRepositories } from './discovery.ts';
 import type { PublishAgreement } from './publish.ts';
 import { assignments } from '../src/contracts.ts';
@@ -9,7 +10,7 @@ type Store = ReturnType<typeof openStore>;
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 
-export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories) {
+export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }) {
   let active = false;
 
   function save(run: GuildRun, updates: Partial<GuildRun>, event: Omit<RunEvent, 'timestamp' | 'stage'>) {
@@ -206,6 +207,32 @@ Draft a commitment or agreement document from the reviewed brief. Return only Ma
     return current;
   }
 
+  async function buildAndPublishApplication(taskId: string, revision: number | undefined): Promise<GuildRun> {
+    if (!release) throw new Error('Configure the acceptance verifier and GitHub publisher first.');
+    let run = await buildApplication(taskId, revision);
+    const artifact = run.applicationArtifact;
+    if (!artifact || run.status !== 'reviewed' || artifact.publication) return run;
+    const mission = store.getMission();
+    active = true;
+    try {
+      const verification = await release.verify(mission, artifact.html);
+      if (verification.digest !== artifactDigest(artifact.html) || !verification.checks.length) {
+        throw new Error('Acceptance evidence does not match this application artifact.');
+      }
+      const passed = verification.checks.every(check => check.passed);
+      const verified = { ...artifact, verification };
+      run = save(run, { applicationArtifact: verified }, {
+        kind: 'verification', detail: passed ? `All checks passed in suite ${verification.suite}.`
+          : `Checks failed in suite ${verification.suite}. Publication blocked.`,
+      });
+      if (!passed) return run;
+      const publication = await release.publish(mission.repository, artifact.html);
+      return save(run, { applicationArtifact: { ...verified, publication } }, {
+        kind: 'published', detail: `Application published to ${publication.branch}.`,
+      });
+    } finally { active = false; }
+  }
+
   function saveMission(input: unknown) {
     if (active) throw new Error('Wait for the active operation before changing mission settings.');
     return store.saveMission(input);
@@ -229,5 +256,5 @@ Draft a commitment or agreement document from the reviewed brief. Return only Ma
     return next;
   }
 
-  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication };
+  return { advance, approve, interrupt, restart, generate, publish, saveMission, buildApplication, buildAndPublishApplication };
 }

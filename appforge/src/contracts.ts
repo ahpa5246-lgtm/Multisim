@@ -46,6 +46,7 @@ export type GuildSnapshot = {
   providerConfigured?: boolean;
   githubConfigured?: boolean;
   automaticBuild?: boolean;
+  applicationPublishingConfigured?: boolean;
   automaticBuildError?: string;
 };
 
@@ -54,7 +55,7 @@ export type RunStatus = 'ready' | 'working' | 'approval' | 'paused' | 'reviewed'
 export type RunEvent = {
   timestamp: string;
   stage: RunStage;
-  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact' | 'published';
+  kind: 'started' | 'completed' | 'failed' | 'approved' | 'interrupted' | 'artifact' | 'published' | 'verification';
   detail?: string;
   usage?: { input: number; output: number };
 };
@@ -64,6 +65,11 @@ export type RepositoryResearch = {
   candidates: { name: string; url: string; reportedLicense: string; description: string;
     branch: string; pushedAt: string; stars: number; documentation?: string; revision?: string; rootEntries?: string[] }[];
 };
+export type ApplicationVerification = {
+  digest: string;
+  suite: string;
+  checks: { name: string; passed: boolean }[];
+};
 export type GuildRun = {
   taskId: string;
   stage: RunStage;
@@ -72,7 +78,7 @@ export type GuildRun = {
   revision: number;
   events: RunEvent[];
   research?: RepositoryResearch;
-  applicationArtifact?: { html: string };
+  applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };
   artifact?: { markdown: string; publication?: { branch: string; url: string } };
 };
 

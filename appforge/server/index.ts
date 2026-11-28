@@ -1,3 +1,4 @@
+import { remoteVerifier } from './verify.ts';
 import { githubDiscovery } from './discovery.ts';
 import { githubPublisher } from './publish.ts';
 import { mkdir, readFile } from 'node:fs/promises';
@@ -31,8 +32,15 @@ const instructions = [
 const apiKey = process.env.OPENAI_API_KEY?.trim();
 const geminiKey = process.env.GEMINI_API_KEY?.trim();
 const githubToken = process.env.APPFORGE_GITHUB_TOKEN?.trim();
+const verifierUrl = process.env.APPFORGE_VERIFIER_URL?.trim();
+const verifierToken = process.env.APPFORGE_VERIFIER_TOKEN?.trim();
+const verifierSuite = process.env.APPFORGE_VERIFIER_SUITE?.trim();
+const release = githubToken && verifierUrl && verifierToken && verifierSuite ? {
+  verify: remoteVerifier(verifierUrl, verifierToken, verifierSuite),
+  publish: githubPublisher(githubToken, fetch, 'application'),
+} : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery());
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release);
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
@@ -84,10 +92,10 @@ const server = createServer(async (request, response) => {
       const mission = store.getMission();
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey) : selected === 'gemini' && Boolean(geminiKey);
-      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError });
+      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -111,10 +119,13 @@ const server = createServer(async (request, response) => {
             (revision !== undefined && (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0))) {
           return send(400, { error: 'Invalid run command.' });
         }
-        if (request.url === '/api/run/build') {
+        if (request.url === '/api/run/build' || request.url === '/api/run/build-publish') {
+          const publishing = request.url.endsWith('-publish');
+          if (publishing && !release) return send(409, { error: 'Application publishing requires a configured acceptance verifier and GitHub token.' });
+          const build = publishing ? engine.buildAndPublishApplication : engine.buildApplication;
           automaticBuild = true;
           automaticBuildError = undefined;
-          void engine.buildApplication(taskId, revision as number | undefined)
+          void build(taskId, revision as number | undefined)
             .catch((error: unknown) => {
               automaticBuildError = error instanceof Error ? error.message : 'Automatic build failed.';
             })

@@ -71,7 +71,12 @@ export function WorkbenchPreview({ run }: { run?: GuildRun }) {
     </div>
     {run?.applicationArtifact && <div className="showcase-build">
       <h3>Generated browser application</h3>
-      <p>Review the generated source before opening the downloaded file. AppForge has not verified its behavior.</p>
+      {run.applicationArtifact.verification ? <>
+        <p>Acceptance suite: {run.applicationArtifact.verification.suite}</p>
+        <ul>{run.applicationArtifact.verification.checks.map((check, index) =>
+          <li key={index}>{check.passed ? 'Passed' : 'Failed'} · {check.name}</li>)}</ul>
+      </> : <p>Review the generated source before opening it. No acceptance results are available.</p>}
+      {run.applicationArtifact.publication && <a href={run.applicationArtifact.publication.url}>View application source on GitHub</a>}
       <button type="button" onClick={() => download(run.applicationArtifact!.html, 'index.html', 'text/html')}>Download application</button>
     </div>}
     {latest?.detail && <details><summary>Latest agent update · {latest.stage}</summary><p className="preview-update">{latest.detail}</p></details>}

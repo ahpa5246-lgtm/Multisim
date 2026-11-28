@@ -223,7 +223,12 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
           {!run?.applicationArtifact && run?.stage !== 'Escalation' && run?.status !== 'working' &&
             <button type="button" disabled={pending || data.automaticBuild || !data.providerConfigured}
               onClick={() => void submit('build', task.id)}>Build application automatically</button>}
-          {data.automaticBuild && <p role="status">Automatic build in progress. AppForge will advance through review and request the application artifact.</p>}
+          {data.applicationPublishingConfigured && !run?.applicationArtifact?.publication &&
+            run?.stage !== 'Escalation' && run?.status !== 'working' &&
+            <button type="button" disabled={pending || data.automaticBuild ||
+              (!run?.applicationArtifact && !data.providerConfigured)}
+              onClick={() => void submit('build-publish', task.id)}>Build, verify, and publish to GitHub</button>}
+          {data.automaticBuild && <p role="status">Automatic build in progress. Follow the execution log for progress.</p>}
           {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
           {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
           {(!run || ['ready', 'paused', 'approval'].includes(run.status)) && !escalationEnded &&

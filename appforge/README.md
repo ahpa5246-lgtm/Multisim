@@ -47,3 +47,23 @@ The hosted password protects the site and the API. Set it before starting the se
 ### Gemini provider
 
 For a free-tier evaluation, create a key for your own Google AI Studio project and confirm its model and rate limits. Set `GEMINI_API_KEY` in the API server environment or in Render's Environment settings. In Mission Setup enter `Gemini` as the provider and a supported structured-output model ID from AI Studio. Starting Scout sends the task and audit context to Gemini. Google may use free-tier prompts and responses to improve its products. Keep private material out of free-tier runs. The agent approval workflow is the same as for OpenAI.
+
+### Automatic application publishing
+
+Configure the model provider and `APPFORGE_GITHUB_TOKEN` with Contents write
+access to the selected destination. Configure an operator-controlled acceptance
+service with `APPFORGE_VERIFIER_URL` (HTTPS), `APPFORGE_VERIFIER_TOKEN`, and
+`APPFORGE_VERIFIER_SUITE`. The acceptance service runs outside the AppForge
+server and must isolate generated code from the network and credentials.
+AppForge sends the HTML, SHA-256 digest, suite ID, application name, repository
+and objectives as JSON via POST. The service must run independent tests and return
+`{ "digest": "...", "suite": "...", "checks": [{ "name": "...", "passed": true }] }`.
+Use a suite that covers the intended workflows and uses trusted references.
+The model cannot select this endpoint or report its own results as test evidence.
+
+In Command Center, **Build, verify, and publish to GitHub** starts the workflow
+and authorizes creating a new branch in the selected repository. AppForge blocks
+publication on missing, mismatched, or failing evidence. Review check results
+and the published commit link in the Workbench. This path currently supports
+standalone HTML artifacts. A trusted acceptance service and any proprietary
+reference runtime must be provisioned separately.

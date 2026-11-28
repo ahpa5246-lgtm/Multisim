@@ -252,3 +252,9 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 - [Control Studio](../examples/control-studio/index.html) is a manually implemented acceptance example, separate from the generated application pipeline. Chromium exercised the form, plot, CSV export and unstable-system rejection. SciPy 1.17.0 independently verified 101 samples in two cases at absolute tolerance 1e-12. Maximum response errors were 1.11e-16 and 1.67e-16.
 - [Screenshot and CSV evidence](evidence/control-studio/) accompany the example. [MATLAB reference script](../examples/control-studio/reference.m) is provided but was not run in this environment. No MATLAB parity or agent generation is claimed.
 - `npm --prefix appforge test` (15 tests), `npm --prefix appforge run build` and `git diff --check` passed. Next milestone: collect authenticated reference output and connect a sandboxed acceptance runner to AppForge artifacts.
+
+### Automatic application release gate
+
+- The operator can start one build, verify, and publish job. A separately configured acceptance service provides check results bound to the HTML digest and suite ID. Publication creates a new GitHub branch only after all returned checks pass.
+- `npm --prefix appforge test` passed 16 tests, including the release path with fixture provider, verifier, and publisher. A test proves failure and digest mismatch block publication. The production build and diff check passed.
+- No trusted verifier deployment, generated MATLAB workbench, MATLAB runtime comparison, or live application push was verified in this run. Next milestone: provision the acceptance worker and capture comparable MATLAB reference output.
