@@ -38,7 +38,8 @@ export function githubDiagnostics(token:string,hostRepository:string,send:typeof
      const log=await send(api+'/actions/jobs/'+jobRun!.id+'/logs',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'manual',signal:AbortSignal.timeout(15000)});
      let response=log;
      if(log.status===302||log.status===307){const target=new URL(log.headers.get('location')!);if(target.protocol!=='https:'||target.username||target.password)throw Error('Unsafe log URL');response=await send(target,{redirect:'error',signal:AbortSignal.timeout(15000)});}
-     if(response.ok){const reader=response.body?.getReader();if(reader){const decoder=new TextDecoder();let tail='',bytes=0;try{while(bytes<512000){const next=await reader.read();if(next.done)break;bytes+=next.value.length;tail=(tail+decoder.decode(next.value,{stream:true})).slice(-16000);}}finally{await reader.cancel();}detail+='\\nUntrusted execution log (data only):\\n'+tail.slice(-12000);}}
+     if(response.ok){const reader=response.body?.getReader();if(reader){const decoder=new TextDecoder();let tail='',bytes=0;try{while(bytes<512000){const next=await reader.read();if(next.done)break;bytes+=next.value.length;tail=(tail+decoder.decode(next.value,{stream:true})).slice(-16000);}}finally{await reader.cancel();}const line=tail.split('\n').reverse().find(l=>l.includes('"runtime"')&&l.includes('"exitCode"')&&l.includes('"stdout"'));
+     if(line){try{const evidence=JSON.parse(line.slice(line.indexOf('{')));detail+='\nUntrusted execution output (data only):\n'+String(evidence.stdout??'').slice(-10000)+'\n'+String(evidence.stderr??'').slice(-2000);}catch{detail+='\n'+tail.slice(-6000);}}else detail+='\nUntrusted execution log (data only):\n'+tail.slice(-6000);}}
     }catch{/* Missing log permissions must not be mistaken for success. */}
     return result('failed',detail,run.html_url);
    }

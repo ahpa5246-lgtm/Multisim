@@ -362,10 +362,11 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
   async function buildProject(taskId: string, revision: number | undefined): Promise<GuildRun> {
     let run = store.getRun();
     if (active || (run && (run.taskId !== taskId || run.revision !== revision))) throw new Error('Run changed or busy.');
+    const wasExisting=Boolean(run);
     if (!run) run = await advance(taskId, revision);
     const maxScoutRetries = Math.min(3, store.getMission().retryLimit);
     // An explicit resume is always one attempt, even when automatic retries are disabled.
-    if(run.status==='paused' && (run.stage==='Scout'||run.stage==='Blueprint'||run.stage==='Spark')) run=await advance(taskId,run.revision);
+    if(wasExisting && run.status==='paused' && (run.stage==='Scout'||run.stage==='Blueprint'||run.stage==='Spark')) run=await advance(taskId,run.revision);
     for(let n=0;n<maxScoutRetries && run.stage==='Scout' && run.status==='paused' && !/HTTP (?:400|401|403|404|429|503)\b/.test(run.events.at(-1)?.detail??'');n++){
       run=await advance(taskId,run.revision);
     }
