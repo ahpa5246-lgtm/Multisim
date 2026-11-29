@@ -243,6 +243,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             <button type="button" onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify(run.projectCandidate, null, 2)], {type:'application/json'})); const a = document.createElement('a'); a.href=url; a.download='appforge-project.json'; a.click(); window.setTimeout(()=>URL.revokeObjectURL(url),1000); }}>Export project manifest</button>
             {run.projectCandidate.files.map(file => <details key={file.path}><summary>{file.path}</summary><pre>{file.content}</pre></details>)}
             <p>{run.projectReview?.verdict === 'accept' ? 'Source review accepted; not proof of execution.' : 'Source review pending or rejected.'}</p>
+            {run.projectDiagnostic && <p>GitHub execution diagnostic: {run.projectDiagnostic.status} — {run.projectDiagnostic.url && <a href={run.projectDiagnostic.url}>Execution evidence</a>}</p>}
             {run.projectReview && <><p className="subtle">AI source-review opinion only. Claims about execution or passing tests are not evidence.</p><p>{run.projectReview.feedback}</p></>}
             {run.projectVerification?.checks.map(check => <p key={check.requirementId}>{check.requirementId}: {check.passed ? 'Passed' : 'Failed'} — {check.evidence}</p>)}
             {run.projectPublication && <a href={run.projectPublication.url}>Published verified project</a>}

@@ -125,6 +125,7 @@ export type GuildRun = {
   projectVerification?: { digest: string; checks: { requirementId: string; passed: boolean; evidence: string }[] };
   projectPublication?: { branch: string; url: string };
   projectDraft?: {branch:string;url:string;commit:string;digest:string;paths:string[]};
+  projectDiagnostic?: {digest:string;commit:string;status:'passed'|'failed'|'unavailable'|'pending';url?:string;detail:string};
   projectReview?: { digest: string; verdict: 'accept' | 'revise'; feedback: string };
   applicationCandidate?: { html: string; revise?: boolean };
   applicationArtifact?: { html: string; verification?: ApplicationVerification; publication?: { branch: string; url: string } };

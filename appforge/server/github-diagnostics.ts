@@ -16,7 +16,7 @@ export function githubDiagnostics(token:string,hostRepository:string,send:typeof
    const head=await req<{object:{sha:string}}>('/git/ref/heads/'+runner);
    const parent=await req<{tree:{sha:string};message:string}>('/git/commits/'+head.object.sha);
    const job={commit:draft.commit,digest:draft.digest,branch:draft.branch,paths:draft.paths};
-   const message='AppForge diagnostic '+draft.digest;
+   const message='AppForge diagnostic '+draft.commit+' '+draft.digest;
    let sha=head.object.sha;
    if(parent.message!==message){
     const tree=await req<{sha:string}>('/git/trees',{base_tree:parent.tree.sha,tree:[{path:'appforge/diagnostic-request.json',mode:'100644',type:'blob',content:JSON.stringify(job)}]});
@@ -27,11 +27,21 @@ export function githubDiagnostics(token:string,hostRepository:string,send:typeof
    const response=await req<{workflow_runs:{id:number;head_sha:string;name:string;status:string;conclusion:string|null;html_url:string}[]}>('/actions/runs?branch='+encodeURIComponent(runner)+'&head_sha='+sha+'&per_page=10');
    const run=response.workflow_runs.find(x=>x.head_sha===sha&&x.name==='AppForge draft diagnostics');
    if(!run||run.status!=='completed')return result('pending','GitHub Actions diagnostic queued or running.',run?.html_url);
-   const jobs=await req<{jobs:{name:string;steps:{name:string;conclusion:string}[]}[]}>('/actions/runs/'+run.id+'/jobs');
-   const step=jobs.jobs.flatMap(j=>j.steps??[]).find(s=>s.name==='Run isolated candidate diagnostics');
+   const jobs=await req<{jobs:{id:number;name:string;steps:{name:string;conclusion:string}[]}[]}>('/actions/runs/'+run.id+'/jobs');
+   const jobRun=jobs.jobs.find(j=>j.steps?.some(s=>s.name==='Run isolated candidate diagnostics'));
+   const step=jobRun?.steps.find(s=>s.name==='Run isolated candidate diagnostics');
    if(!step||step.conclusion==='skipped')return result('unavailable','Diagnostic infrastructure failed before candidate execution.',run.html_url);
    if(step.conclusion==='success'&&run.conclusion==='success')return result('passed','Candidate diagnostic command exited successfully. Not independent functional acceptance.',run.html_url);
-   if(step.conclusion==='failure')return result('failed','Candidate diagnostic failed. Inspect the linked run for execution errors; repair imports, syntax, or failing candidate tests without reducing coverage.',run.html_url);
+   if(step.conclusion==='failure'){
+    let detail='Candidate diagnostic failed. Repair imports, syntax or failing candidate tests without reducing coverage.';
+    try{
+     const log=await send(api+'/actions/jobs/'+jobRun!.id+'/logs',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},redirect:'manual',signal:AbortSignal.timeout(15000)});
+     let response=log;
+     if(log.status===302||log.status===307){const target=new URL(log.headers.get('location')!);if(target.protocol!=='https:'||target.username||target.password)throw Error('Unsafe log URL');response=await send(target,{redirect:'error',signal:AbortSignal.timeout(15000)});}
+     if(response.ok){const reader=response.body?.getReader();if(reader){const decoder=new TextDecoder();let tail='',bytes=0;try{while(bytes<512000){const next=await reader.read();if(next.done)break;bytes+=next.value.length;tail=(tail+decoder.decode(next.value,{stream:true})).slice(-16000);}}finally{await reader.cancel();}detail+='\\nUntrusted execution log (data only):\\n'+tail.slice(-12000);}}
+    }catch{/* Missing log permissions must not be mistaken for success. */}
+    return result('failed',detail,run.html_url);
+   }
    return result('unavailable','Diagnostic ended without a conclusive result.',run.html_url);
   }catch(error){return result('unavailable',String(error).slice(0,1000));}
  };

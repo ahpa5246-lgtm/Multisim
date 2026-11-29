@@ -1,3 +1,4 @@
+import type { ProjectDiagnostic } from './github-diagnostics.ts';
 import { sourcePreflight } from './source-preflight.ts';
 import type { SaveProjectDraft } from './project-draft.ts';
 import { analyzeRepositories } from './repository-analysis.ts';
@@ -20,7 +21,7 @@ type Store = ReturnType<typeof openStore>;
 
 const nextStage = { Scout: 'Blueprint', Blueprint: 'Spark', Spark: 'Quill' } as const;
 
-export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider, projectRelease?: ProjectRelease, saveProjectDraft?: SaveProjectDraft) {
+export function workflow(store: Store, provider: Provider | undefined, instructions: string, _projectEvidence: unknown, gemini?: Provider, publishAgreement?: PublishAgreement, discover?: DiscoverRepositories, release?: { verify: VerifyApplication; publish: PublishAgreement }, discoverTarget?: DiscoverTarget, prepareToolInventory?: PrepareToolInventory, local?: Provider, projectRelease?: ProjectRelease, saveProjectDraft?: SaveProjectDraft, diagnostic?: ProjectDiagnostic) {
   let active = false;
 
   function save(run: GuildRun, updates: Partial<GuildRun>, event: Omit<RunEvent, 'timestamp' | 'stage'>) {
@@ -387,6 +388,21 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       const draft=await saveProjectDraft(mission.repository,mission.application,project,current.projectDraft);
       return save(current,{projectDraft:draft},{kind:'verification',detail:'Unverified development draft saved to '+draft.branch});
     }
+    async function diagnose(current:GuildRun){
+      if(!diagnostic||!current.projectCandidate||!current.projectDraft||!current.projectCandidate.entry.endsWith('.py'))return current;
+      const digest=projectDigest(current.projectCandidate);
+      if(current.projectDraft.digest!==digest)return current;
+      if(current.projectDiagnostic?.digest===digest&&current.projectDiagnostic.commit===current.projectDraft.commit&&current.projectDiagnostic.status==='passed')return current;
+      let result=await diagnostic(mission.repository,current.projectDraft);
+      current=save(current,{projectDiagnostic:result},{kind:'verification',detail:'GitHub diagnostic: '+result.status+' — '+result.detail.slice(0,1000)});
+      for(let poll=0;poll<16&&result.status==='pending';poll++){
+        await new Promise(resolve=>setTimeout(resolve,15000));
+        result=await diagnostic(mission.repository,current.projectDraft!);
+      }
+      if(result.status==='pending')return save(current,{projectDiagnostic:result,status:'paused'},{kind:'verification',detail:'GitHub diagnostic still running. Resume to retrieve results.'});
+      if(result.status==='failed')return save(current,{projectDiagnostic:result,status:'paused',projectReview:{digest,verdict:'revise',feedback:result.detail}},{kind:'verification',detail:'Actual execution failed. Spark must repair the candidate.'});
+      return save(current,{projectDiagnostic:result},{kind:'verification',detail:'GitHub diagnostic: '+result.status+' — '+result.detail.slice(0,1000)});
+    }
     try {
       run=await syncDraft(run);
       const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
@@ -406,8 +422,10 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       for (let attempt = 0; attempt <= Math.min(2,mission.retryLimit); attempt++) {
         if (run.projectReview?.verdict === 'accept' && run.projectCandidate && !run.sparkCheckpoint) {
           const defects=sourcePreflight(run.projectCandidate);
-          if(!defects.length)return run;
-          run=save(run,{status:'paused',projectReview:{digest:projectDigest(run.projectCandidate),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight rejected previously accepted candidate.'});
+          if(!defects.length){
+            run=await diagnose(run);
+            if(run.projectDiagnostic?.status!=='failed')return run;
+          }else run=save(run,{status:'paused',projectReview:{digest:projectDigest(run.projectCandidate),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight rejected previously accepted candidate.'});
         }
         checkBudget(run, mission);
         // Resume reviewing a candidate if its source review was interrupted, rather than regenerate it.
@@ -422,7 +440,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
             run = save(run!, {sparkCheckpoint:checkpoint,status:'ready'}, {kind:'completed',detail,usage:result.usage});
           },
         });
-        if(generated.project!==existing)run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
+        if(generated.project!==existing)run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, projectDiagnostic: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         run=await syncDraft(run);
         if(existing && priorReview?.verdict==='revise' && projectDigest(existing)===projectDigest(generated.project))return save(run,{status:'paused',projectReview:priorReview},{kind:'verification',detail:'Repair made no source changes. Preserved the previous candidate; resume with targeted feedback.'});
         const defects=sourcePreflight(generated.project);
@@ -430,6 +448,9 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
           run=save(run,{status:'paused',projectReview:{digest:projectDigest(generated.project),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight failed: '+defects.join('; ')});
           continue;
         }
+        run=await diagnose(run);
+        if(run.projectDiagnostic?.status==='pending')return run;
+        if(run.projectDiagnostic?.status==='failed')continue;
         checkBudget(run, mission);
         const reviewLevels=await projectStages(run,mission,'Quill',projectDigest(generated.project),{research,project:generated.project});
         run=reviewLevels.run;

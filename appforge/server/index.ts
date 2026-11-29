@@ -1,3 +1,4 @@
+import { githubDiagnostics } from './github-diagnostics.ts';
 import { githubProjectDraft } from './project-draft.ts';
 import { remoteProjectRelease } from './project-release.ts';
 import type { Requirement } from './project-bundle.ts';
@@ -51,7 +52,7 @@ const projectVerifierToken = process.env.APPFORGE_PROJECT_VERIFIER_TOKEN?.trim()
 const projectRequirementsPath = process.env.APPFORGE_PROJECT_REQUIREMENTS_PATH?.trim();
 const projectRelease = githubToken && projectVerifierUrl && projectVerifierToken && projectRequirementsPath ? remoteProjectRelease(projectVerifierUrl, projectVerifierToken, githubToken, JSON.parse(await readFile(projectRequirementsPath, 'utf8')) as Requirement[]) : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined);
+  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined, githubToken && process.env.APPFORGE_DIAGNOSTICS_REPOSITORY ? githubDiagnostics(githubToken,process.env.APPFORGE_DIAGNOSTICS_REPOSITORY) : undefined);
 
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
