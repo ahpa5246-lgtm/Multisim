@@ -71,19 +71,31 @@ function parseStage(provider: string, raw: string, input?: number, output?: numb
   return { output: value.output, verdict: value.verdict, usage };
 }
 
-export function geminiProvider(key: string, send: typeof fetch = fetch): Provider {
+export type GeminiResilience={fallback?:string;wait?:(ms:number)=>Promise<void>;onRetry?:(message:string)=>void};
+export function geminiProvider(key: string, send: typeof fetch = fetch, options:GeminiResilience={}): Provider {
+  const wait=options.wait??(ms=>new Promise<void>(resolve=>setTimeout(resolve,ms)));
+  const migrations=new Map<string,string>();
+  const cooldowns=new Map<string,number>();
+  function safeMessage(value:string){return value.replaceAll(key,'[redacted]').replace(/AIza[\w-]{20,}/g,'[redacted]').slice(0,1800);}
+  async function failure(response:Response){
+    let body:{error?:{status?:string;message?:string;details?:{retryDelay?:string}[]}}={};
+    try{body=await response.json();}catch{}
+    const raw=response.headers.get('retry-after');
+    const headerDelay=raw?(Number.isFinite(Number(raw))?Number(raw)*1000:Date.parse(raw)-Date.now()):0;
+    const detailDelay=Math.max(0,...(body.error?.details??[]).map(x=>Number.parseFloat(x.retryDelay??'0')*1000).filter(Number.isFinite));
+    return {delay:Math.max(0,Number.isFinite(headerDelay)?headerDelay:0,detailDelay),message:safeMessage([body.error?.status,body.error?.message].filter(Boolean).join(': '))};
+  }
   return async ({ model, instructions, data, image, localMaxTokens, localFormat, outputSchema }) => {
     if (!/^gemini-[a-z0-9][a-z0-9.-]*$/.test(model)) {
       throw new Error('Use a Gemini model ID from Google AI Studio.');
     }
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models';
     const headers = { 'x-goog-api-key': key, 'Content-Type': 'application/json' };
-    const signal = AbortSignal.timeout(90_000);
     function generate(id: string) {
       return send(`${endpoint}/${id}:generateContent`, {
         method: 'POST',
         headers,
-        signal,
+        signal: AbortSignal.timeout(90_000),
         redirect: 'error',
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: instructions }] },
@@ -99,32 +111,55 @@ export function geminiProvider(key: string, send: typeof fetch = fetch): Provide
       });
     }
 
-    let selected = model;
-    let response: Response;
-    try {
-      response = await generate(selected);
-      // Migrate the old recommended model only when Google reports it unavailable.
-      if (response.status === 404 && selected === 'gemini-2.5-flash') {
-        const catalog = await send(`${endpoint}?pageSize=100`, { headers, signal, redirect: 'error' });
-        if (catalog.ok) {
-          const { models } = await catalog.json() as {
-            models?: { name: string; supportedGenerationMethods?: string[] }[];
-          };
-          const replacement = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'].find(id =>
-            models?.some(entry => entry.name === `models/${id}` && entry.supportedGenerationMethods?.includes('generateContent')));
-          if (replacement) {
-            selected = replacement;
-            response = await generate(selected);
-          }
+    let selected=migrations.get(model)??model;
+    let response:Response|undefined;
+    let fallbackUsed=false;
+    const delays=[5000,15000,30000];
+    for(let attempt=0;attempt<=delays.length;attempt++){
+      const remaining=(cooldowns.get(selected)??0)-Date.now();
+      if(remaining>0)throw Error('Gemini model '+selected+' is in rate-limit cooldown until '+new Date(Date.now()+remaining).toISOString());
+      try{
+        response=await generate(selected);
+      }catch{
+        // A timed-out request may have executed remotely; do not blindly duplicate billable work.
+        throw Error('Gemini model '+selected+' request failed or timed out. Check connectivity before retrying.');
+      }
+      if(response.ok)break;
+      const status=response.status;
+      const info=await failure(response);
+      if(status===404&&selected==='gemini-2.5-flash'&&!migrations.has(model)){
+        const catalog=await send(endpoint+'?pageSize=100',{headers,signal:AbortSignal.timeout(15000),redirect:'error'});
+        if(catalog.ok){
+          const data=await catalog.json() as {models?:{name:string;supportedGenerationMethods?:string[]}[]};
+          const replacement=['gemini-3.1-flash-lite','gemini-2.5-flash-lite'].find(id=>data.models?.some(e=>e.name==='models/'+id&&e.supportedGenerationMethods?.includes('generateContent')));
+          if(replacement){migrations.set(model,replacement);selected=replacement;attempt--;continue;}
         }
       }
-    } catch {
-      throw new Error('Gemini request failed or timed out. Check connectivity before retrying.');
+      const error='Gemini model '+selected+' returned HTTP '+status+(info.message?' — '+info.message:'');
+      if(status===429){
+        // Do not try a different model to evade a quota. Honor the provider's cooldown, or pause.
+        const delay=info.delay||60000;
+        cooldowns.set(selected,Date.now()+delay);
+        throw Error(error+'; retry after '+new Date(Date.now()+delay).toISOString());
+      }
+      if(![500,502,503,504].includes(status))throw Error(error);
+      if(info.delay>30000){cooldowns.set(selected,Date.now()+info.delay);throw Error(error+'; retry after '+new Date(Date.now()+info.delay).toISOString());}
+      if(attempt===delays.length){
+        if(!fallbackUsed&&options.fallback&&options.fallback!==selected&&/^gemini-[a-z0-9][a-z0-9.-]*$/.test(options.fallback)){
+          fallbackUsed=true;selected=options.fallback;options.onRetry?.('Switching to explicitly configured Gemini fallback '+selected);
+          response=await generate(selected);
+          if(response.ok)break;
+          const fallbackError=await failure(response);
+          if(response.status===429)cooldowns.set(selected,Date.now()+(fallbackError.delay||60000));
+          throw Error('Gemini fallback '+selected+' returned HTTP '+response.status+' — '+fallbackError.message);
+        }
+        throw Error(error+'; automatic retries exhausted');
+      }
+      const delay=Math.max(delays[attempt],info.delay);
+      options.onRetry?.(error+'; retry '+(attempt+1)+' in '+delay/1000+'s');
+      await wait(delay);
     }
-    if (response.status === 404) {
-      throw new Error(`Gemini model ${selected} is unavailable for generateContent. Choose a model available to this project in Mission Setup.`);
-    }
-    if (!response.ok) throw new Error(`Gemini model ${selected} returned HTTP ${response.status}.`);
+    if(!response?.ok)throw Error('Gemini request ended without a successful response.');
     const body = await response.json() as {
       candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
       usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };

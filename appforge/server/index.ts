@@ -54,7 +54,7 @@ const projectVerifierToken = process.env.APPFORGE_PROJECT_VERIFIER_TOKEN?.trim()
 const projectRequirementsPath = process.env.APPFORGE_PROJECT_REQUIREMENTS_PATH?.trim();
 const projectRelease = githubToken && projectVerifierUrl && projectVerifierToken && projectRequirementsPath ? remoteProjectRelease(projectVerifierUrl, projectVerifierToken, githubToken, JSON.parse(await readFile(projectRequirementsPath, 'utf8')) as Requirement[]) : undefined;
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
-  geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined, githubToken && process.env.APPFORGE_DIAGNOSTICS_REPOSITORY ? githubDiagnostics(githubToken,process.env.APPFORGE_DIAGNOSTICS_REPOSITORY) : undefined);
+  geminiKey ? geminiProvider(geminiKey,fetch,{fallback:process.env.APPFORGE_GEMINI_FALLBACK_MODEL,onRetry:message=>console.warn(message)}) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined, githubToken && process.env.APPFORGE_DIAGNOSTICS_REPOSITORY ? githubDiagnostics(githubToken,process.env.APPFORGE_DIAGNOSTICS_REPOSITORY) : undefined);
 
 let lab:LabResult|undefined;
 let automaticBuild = false;
@@ -65,7 +65,7 @@ function launchHealingLab(kind:LabCase='arithmetic'){
   const mission=store.getMission();
   // Use configured provider; a clean Render disk can have no selected mission.
   const providerName=mission.provider.toLowerCase()||(geminiKey?'gemini':'openai');
-  const provider=providerName==='gemini'&&geminiKey?geminiProvider(geminiKey):providerName==='openai'&&apiKey?openAIProvider(apiKey):undefined;
+  const provider=providerName==='gemini'&&geminiKey?geminiProvider(geminiKey,fetch,{fallback:process.env.APPFORGE_GEMINI_FALLBACK_MODEL,onRetry:message=>console.warn(message)}):providerName==='openai'&&apiKey?openAIProvider(apiKey):undefined;
   if(!provider)return false;
   const labMission={...mission,repository,provider:providerName,model:mission.model||(providerName==='gemini'?'gemini-3.1-flash-lite':'gpt-4.1-mini')};
   automaticBuild=true;automaticBuildError=undefined;
