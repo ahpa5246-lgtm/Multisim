@@ -1,4 +1,4 @@
-import { runHealingLab, type LabResult } from './healing-lab.ts';
+import { runHealingLab, type LabResult, type LabCase } from './healing-lab.ts';
 import { githubDiagnostics } from './github-diagnostics.ts';
 import { githubProjectDraft } from './project-draft.ts';
 import { remoteProjectRelease } from './project-release.ts';
@@ -58,7 +58,7 @@ const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, inst
 let lab:LabResult|undefined;
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
-function launchHealingLab(){
+function launchHealingLab(kind:LabCase='arithmetic'){
   const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
   if(automaticBuild||!githubToken||!repository)return false;
   const mission=store.getMission();
@@ -68,7 +68,7 @@ function launchHealingLab(){
   if(!provider)return false;
   const labMission={...mission,repository,provider:providerName,model:mission.model||(providerName==='gemini'?'gemini-3.1-flash-lite':'gpt-4.1-mini')};
   automaticBuild=true;automaticBuildError=undefined;
-  void runHealingLab(labMission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;})
+  void runHealingLab(labMission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;},undefined,kind)
     .catch(e=>{automaticBuildError=String(e);}).finally(()=>{automaticBuild=false;});
   return true;
 }
@@ -86,7 +86,8 @@ async function startRequestedLab(){
     const claim=await fetch(api+'/git/refs',{method:'POST',headers,body:JSON.stringify({ref:'refs/heads/appforge/lab-launch/'+id,sha}),redirect:'error',signal:AbortSignal.timeout(15000)});
     if(claim.status===422)return; // Existing marker: never silently launch a duplicate.
     if(!claim.ok)throw Error('Unable to claim lab start: '+claim.status);
-    if(!launchHealingLab())throw Error('Lab start blocked: provider unavailable or another operation is active');
+    const kind=(['syntax','import','integration'] as const).find(k=>id.startsWith(k+'-'))??'arithmetic';
+    if(!launchHealingLab(kind))throw Error('Lab start blocked: provider unavailable or another operation is active');
     console.log('Self-Healing Lab startup requested and accepted: '+id);
   }catch(e){automaticBuildError=String(e);console.error('Self-Healing Lab startup blocked: '+String(e));}
 }

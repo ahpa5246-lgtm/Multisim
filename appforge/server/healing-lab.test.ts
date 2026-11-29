@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {runHealingLab,labFixture} from './healing-lab.ts';import {initialMission} from './store.ts';import {projectDigest} from './project-bundle.ts';
+import test from 'node:test';import assert from 'node:assert/strict';import {runHealingLab,labFixture,labCase} from './healing-lab.ts';import {initialMission} from './store.ts';import {projectDigest} from './project-bundle.ts';
 test('lab requires failed baseline and a changed candidate with locked tests',async()=>{
  let n=0;const states:any[]=[];
  const result=await runHealingLab(initialMission,async req=>{
@@ -10,4 +10,10 @@ test('lab requires failed baseline and a changed candidate with locked tests',as
 test('lab refuses a passing negative control',async()=>{
  const result=await runHealingLab(initialMission,async()=>{throw Error('must not call model')},async(_r,_a,p)=>({branch:'appforge/drafts/self-healing-lab-test',url:'',commit:'a'.repeat(40),digest:projectDigest(p),paths:p.files.map(f=>f.path)}),async(_r,d)=>({digest:d.digest,commit:d.commit,status:'passed',detail:'false positive'}),()=>{},async()=>{});
  assert.equal(result.status,'failed');
+});
+
+test('fault fixtures are distinct and preserve the independent acceptance contract',()=>{
+ const variants=['arithmetic','syntax','import','integration'] as const;
+ assert.equal(new Set(variants.map(k=>projectDigest(labCase(k)))).size,4);
+ for(const k of variants){const p=labCase(k);assert.equal(p.files.find(f=>f.path==='tests/test_arithmetic.py')?.content,labFixture.files.find(f=>f.path==='tests/test_arithmetic.py')?.content);}
 });
