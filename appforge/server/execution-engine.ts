@@ -5,7 +5,7 @@ import {dirname,join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {validateProject,projectDigest} from './project-bundle.ts';
 
-export type Runtime = 'node'|'python'|'octave';
+export type Runtime = 'node'|'python'|'octave'|'python-science';
 export type ExecutionResult = {digest:string;runtime:Runtime;exitCode:number|null;stdout:string;stderr:string;timedOut:boolean;truncated:boolean};
 export function selectRuntime(entry:string):Runtime {
  if(/\.(mjs|cjs|js)$/.test(entry))return 'node';
@@ -16,14 +16,15 @@ export function selectRuntime(entry:string):Runtime {
 const adapters={
  node:{image:'appforge-node:local',command:['node']},
  python:{image:'appforge-python:local',command:['python3','-E','-s','-B']},
+ 'python-science':{image:'appforge-python-science:local',command:['python3','-E','-s','-B','/opt/python-diagnostic.py']},
  octave:{image:'appforge-octave:local',command:['/usr/bin/octave-cli','--no-init-file','--no-site-file','--quiet']}
 } as const;
 export function executionArguments(runtime:Runtime,name:string,dir:string,entry:string){
  const adapter=adapters[runtime];
- return ['run','--rm','--name',name,'--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=65532:65532','--memory=768m','--memory-swap=768m','--cpus=1','--pids-limit=64','--tmpfs','/tmp:rw,nosuid,nodev,size=128m','--mount','type=bind,src='+dir+',dst=/work,readonly','--workdir','/work','--entrypoint',adapter.command[0],adapter.image,...adapter.command.slice(1),'/work/'+entry];
+ return ['run','--rm','--name',name,'--pull=never','--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--user=65532:65532',...(runtime==='python-science'?['--memory=1536m','--memory-swap=1536m']:['--memory=768m','--memory-swap=768m']),'--cpus=1','--pids-limit=64','--tmpfs','/tmp:rw,nosuid,nodev,size=128m','--mount','type=bind,src='+dir+',dst=/work,readonly','--workdir','/work','--entrypoint',adapter.command[0],adapter.image,...adapter.command.slice(1),'/work/'+entry];
 }
-export async function executeProject(input:unknown):Promise<ExecutionResult>{
- const project=validateProject(input),runtime=selectRuntime(project.entry);
+export async function executeProject(input:unknown,diagnostic=false):Promise<ExecutionResult>{
+ const project=validateProject(input),runtime=diagnostic&&project.entry.endsWith('.py')?'python-science':selectRuntime(project.entry);
  const dir=await mkdtemp(join(tmpdir(),'appforge-run-')),name='appforge-'+randomUUID();
  try{
   await chmod(dir,0o755);

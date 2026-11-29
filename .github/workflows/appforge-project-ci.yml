@@ -40,3 +40,6 @@ jobs:
       - run: docker build -f project-runner/desktop.Dockerfile -t appforge-desktop:local project-runner
       - name: Verify native desktop keyboard interaction
         run: node --test project-runner/desktop.integration.ts
+      - run: docker build -f project-runner/python-science.Dockerfile -t appforge-python-science:local project-runner
+      - name: Execute scientific Python diagnostics and negative control
+        run: node --test project-runner/python-science.integration.ts

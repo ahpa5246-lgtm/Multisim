@@ -48,6 +48,10 @@ const server=createServer(async(req,res)=>{
       const checks=await verifyDesktopProject(project,suite.desktopCases);
       return send(200,{digest,checks});
     }
+    if(project.entry.endsWith('.py')&&project.files.some(f=>f.path.startsWith('tests/')&&f.path.endsWith('.py'))){
+      const result=await executeProject(project,true);
+      return send(200,{digest,checks:[],execution:{diagnosticOnly:true,...result}});
+    }
     const result=await executeProject(project);
     // Execution alone cannot prove functional parity. Never turn model-authored assertions into independent checks.
     const checks=suite&&suite.application===body.application?evaluateExecution(project,result,suite.cases):[];
