@@ -1,0 +1,25 @@
+name: AppForge draft diagnostics
+on:
+  push:
+    branches: [appforge/diagnostics]
+    paths: ['appforge/diagnostic-request.json']
+permissions:
+  contents: read
+concurrency:
+  group: appforge-draft-diagnostics
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build trusted scientific runtime
+        run: docker build -f appforge/project-runner/python-science.Dockerfile -t appforge-python-science:local appforge/project-runner
+      - name: Run isolated candidate diagnostics
+        run: node appforge/project-runner/github-diagnostic.ts
