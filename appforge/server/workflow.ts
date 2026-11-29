@@ -5,7 +5,7 @@ import { analyzeRepositories } from './repository-analysis.ts';
 import { runAgentStages, type StageRole } from './agent-stages.ts';
 import type { ProjectRelease } from './project-release.ts';
 import { assertProjectRelease, projectDigest, validateProject } from './project-bundle.ts';
-import { generateProject, reviewProject } from './project-agent.ts';
+import { generateProject, reviewProject, diagnosticRepairTargets, repairDiagnosticProject } from './project-agent.ts';
 import { compactEvents, compactInventory, compactReferences, compactResearch } from './local-context.ts';
 import { scoutInventoryInstructions, type PrepareToolInventory } from './inventory.ts';
 import type { DiscoverTarget } from './references.ts';
@@ -412,6 +412,24 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       if(run.projectCandidate&&run.projectDraft&&!run.sparkCheckpoint&&!run.projectReview){
         run=await diagnose(run);
         if(run.projectDiagnostic?.status==='pending'||run.projectDiagnostic?.status==='unavailable')return run;
+      }
+      // Execution evidence takes precedence over speculative research and integration reviews.
+      if(run.projectCandidate&&run.projectDraft&&!run.sparkCheckpoint&&run.projectDiagnostic?.status==='failed'&&run.projectDiagnostic.digest===projectDigest(run.projectCandidate)){
+        for(let attempt=0;attempt<Math.max(1,Math.min(3,mission.retryLimit));attempt++){
+          const candidate=run.projectCandidate!;
+          const evidence=run.projectDiagnostic!.detail;
+          const targets=diagnosticRepairTargets(candidate,evidence);
+          if(!targets.length)break;
+          run=save(run,{status:'ready'},{kind:'verification',detail:'Spark targeted execution repair: '+targets.join(', ')});
+          const repair=await repairDiagnosticProject(call,mission,candidate,evidence,{beforeCall:()=>checkBudget(run!,mission)});
+          if(projectDigest(repair.project)===projectDigest(candidate))return save(run,{status:'paused'},{kind:'verification',detail:'Targeted repair made no changes; existing evidence preserved.',usage:repair.usage});
+          run=save(run,{projectCandidate:repair.project,projectReview:undefined,projectDiagnostic:undefined,projectVerification:undefined,projectPublication:undefined},{kind:'completed',detail:'Spark targeted repair saved: '+repair.targets.join(', '),usage:repair.usage});
+          run=await syncDraft(run);
+          run=await diagnose(run);
+          if(run.projectDiagnostic?.status==='passed')return save(run,{status:'paused'},{kind:'verification',detail:'Targeted repair passed candidate tests. Resume for broader source review; independent acceptance remains unverified.'});
+          if(run.projectDiagnostic?.status!=='failed')return save(run,{status:'paused'},{kind:'verification',detail:'Execution evidence not conclusive; resume to recheck.'});
+        }
+        if(run.projectDiagnostic?.status==='failed'&&diagnosticRepairTargets(run.projectCandidate!,run.projectDiagnostic.detail).length)return save(run,{status:'paused'},{kind:'verification',detail:'Targeted repair budget reached; draft and execution evidence retained.'});
       }
       const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
       let research: unknown;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateProject} from './project-agent.ts';
+import {generateProject,diagnosticRepairTargets,repairDiagnosticProject} from './project-agent.ts';
 import type {Provider} from './provider.ts';
 import type {Mission,SparkCheckpoint} from '../src/contracts.ts';
 
@@ -44,4 +44,14 @@ test('Spark enforces budget checks before every model call',async()=>{
 test('Spark rejects wrong-file output and acts on structured revise verdict',async()=>{
  const responses=[result({architecture:'Two modules'}),result(manifest),result({path:'main.js',content:'WRONG'}),result({path:'lib.js',content:'export const x=1;'}),result({path:'main.js',content:'console.log(1);'}),{...result({fixes:['main.js'],feedback:'Repair output'}),verdict:'revise' as const},result({path:'main.js',content:'console.log(2);'}),result({fixes:[],feedback:'Coherent'})];
  const built=await generateProject(async()=>responses.shift()!,mission,{});assert.equal(responses.length,0);assert.equal(built.project.files.find(f=>f.path==='main.js')?.content,'console.log(2);');
+});
+
+test('execution trace targets production source, preserving tests and manifest',async()=>{
+ const project={version:1 as const,entry:'main.py',files:[{path:'main.py',content:'bad'},{path:'tests/test_main.py',content:'fixed test'},{path:'requirements.txt',content:'fixed manifest'}]};
+ const evidence='File "/work/tests/test_main.py", line 2\\nFile "/work/main.py", line 4\\nAttributeError: missing';
+ assert.deepEqual(diagnosticRepairTargets(project,evidence),['main.py']);
+ const result=await repairDiagnosticProject(async req=>{assert.equal(JSON.parse(req.data).target.path,'main.py');return {verdict:'accept',output:JSON.stringify({path:'main.py',content:'good'})};},mission,project,evidence);
+ assert.equal(result.project.files.find(f=>f.path==='main.py')?.content,'good');
+ assert.equal(result.project.files.find(f=>f.path==='tests/test_main.py')?.content,'fixed test');
+ assert.equal(result.project.files.find(f=>f.path==='requirements.txt')?.content,'fixed manifest');
 });
