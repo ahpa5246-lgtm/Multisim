@@ -408,3 +408,18 @@ test('automatic build revises the rejected HTML and promotes only the accepted r
     assert.equal(run.applicationArtifact?.html, fixed);
   } finally { store.close(); }
 });
+
+ test('explicit project resume with zero retries uses newly saved model and preserves history',async()=>{
+ const store=openStore(':memory:',[task]);
+ try{
+  store.saveMission({...initialMission,provider:'gemini',model:'gemini-old',retryLimit:0});
+  const calls:string[]=[];
+  const engine=workflow(store,undefined,'rules',{},async req=>{calls.push(req.model);throw Error('Gemini model '+req.model+' returned HTTP 503.');});
+  const first=await engine.buildProject(task.id,undefined);
+  assert.equal(first.status,'paused');assert.deepEqual(calls,['gemini-old']);
+  engine.saveMission({...store.getMission(),model:'gemini-new'});
+  const second=await engine.buildProject(task.id,first.revision);
+  assert.deepEqual(calls,['gemini-old','gemini-new']);
+  assert.equal(second.events.length,4);assert.match(second.events[2].detail??'',/gemini-new/);
+ }finally{store.close();}
+});

@@ -107,7 +107,7 @@ export function workflow(store: Store, provider: Provider | undefined, instructi
     const base: GuildRun = old ?? { taskId, stage: 'Scout', status: 'ready', retries: 0, revision: -1, events: [] };
     const run = {
       ...base, revision: base.revision + 1, status: 'working' as const,
-      events: [...base.events, { stage: base.stage, kind: 'started' as const, timestamp: new Date().toISOString() }],
+      events: [...base.events, { stage: base.stage, kind: 'started' as const, detail: 'Requested provider: '+mission.provider+'; model: '+(mission.agents[base.stage === 'Escalation' ? 'Blueprint' : base.stage].model || mission.model), timestamp: new Date().toISOString() }],
     };
     store.saveRun(old?.revision, run);
     active = true;
@@ -364,14 +364,16 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     if (active || (run && (run.taskId !== taskId || run.revision !== revision))) throw new Error('Run changed or busy.');
     if (!run) run = await advance(taskId, revision);
     const maxScoutRetries = Math.min(3, store.getMission().retryLimit);
-    for(let n=0;n<maxScoutRetries && run.stage==='Scout' && run.status==='paused';n++){
+    // An explicit resume is always one attempt, even when automatic retries are disabled.
+    if(run.status==='paused' && (run.stage==='Scout'||run.stage==='Blueprint'||run.stage==='Spark')) run=await advance(taskId,run.revision);
+    for(let n=0;n<maxScoutRetries && run.stage==='Scout' && run.status==='paused' && !/HTTP (?:400|401|403|404|429|503)\b/.test(run.events.at(-1)?.detail??'');n++){
       run=await advance(taskId,run.revision);
     }
     if (run.applicationArtifact || run.applicationCandidate) throw new Error('Restart the mission before switching from HTML to project mode.');
     while (run.status === 'ready' && ['Scout', 'Blueprint', 'Spark'].includes(run.stage) || run.status === 'approval') {
       run = run.status === 'approval' ? approve(taskId, run.revision, true) : await advance(taskId, run.revision);
       if(run.stage==='Scout'&&run.status==='paused'){
-        for(let n=0;n<maxScoutRetries&&run.status==='paused'&&run.stage==='Scout';n++)run=await advance(taskId,run.revision);
+        for(let n=0;n<maxScoutRetries&&run.status==='paused'&&run.stage==='Scout'&&!/HTTP (?:400|401|403|404|429|503)\b/.test(run.events.at(-1)?.detail??'');n++)run=await advance(taskId,run.revision);
       }
     }
     if (run.stage !== 'Quill' || !['ready', 'paused', 'reviewed'].includes(run.status)) return run;

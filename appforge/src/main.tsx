@@ -279,11 +279,15 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         {error && <p role="alert">{error}</p>}
       </Panel>
       <Panel title="Execution log">
+        <p>Configured provider: <strong>{data.mission.provider || 'Not set'}</strong> · Default model: <strong>{data.mission.model || 'Not set'}</strong></p>
+        <p className="subtle">{roles.map(role=>role+': '+(data.mission.agents[role].model||data.mission.model||'Not set')).join(' · ')}</p>
+        {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
+        <p className="subtle">Previous events are retained for history. A new attempt adds a started event with its requested model.</p>
         <dl><dt>Reported input / output tokens</dt><dd>{usage.length
           ? `${usage.reduce((sum, item) => sum + item.input, 0)} / ${usage.reduce((sum, item) => sum + item.output, 0)}`
           : 'Unavailable'}</dd><dt>API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>{run?.retries ?? 'No run'}</dd><dt>Docker execution</dt><dd>Pending integration</dd><dt>Live CI</dt><dd>Pending integration</dd></dl>
         {run?.events.length ? <ol>{run.events.map((event, index) => <li key={index}>
-          <details open={event.kind === 'completed' || event.kind === 'failed'}>
+          <details open={event.kind === 'completed' || event.kind === 'failed' || index === run.events.length-1}>
             <summary>{event.stage} · {event.kind}</summary>
             {event.detail && <pre>{event.detail}</pre>}
           </details>
@@ -326,6 +330,8 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
       <label>Execution restrictions<textarea value={draft.restrictions} onChange={e => setDraft({ ...draft, restrictions: e.target.value })} /></label>
     </Panel>
     <Panel title="Agent preferences">
+      <button type="button" onClick={()=>setDraft({...draft,agents:Object.fromEntries(roles.map(role=>[role,{...draft.agents[role],model:''}])) as Mission['agents']})}>Use default model for all agents</button>
+      <p className="subtle">Blank model fields inherit the default. Save mission to apply changes to the next attempt.</p>
       <div className="fields">{roles.map(role => <fieldset key={role}><legend>{role}</legend>
         <label>Model<input value={draft.agents[role].model} onChange={e => setDraft({ ...draft, agents: { ...draft.agents, [role]: { ...draft.agents[role], model: e.target.value } } })} /></label>
         <label>Preferences<textarea value={draft.agents[role].preferences} onChange={e => setDraft({ ...draft, agents: { ...draft.agents, [role]: { ...draft.agents[role], preferences: e.target.value } } })} /></label>
@@ -432,13 +438,13 @@ function App() {
   useEffect(() => {
     const controller = new AbortController();
     setError('');
-    fetch('/api/guild', { signal: controller.signal })
+    fetch('/api/guild', { signal: controller.signal, cache:'no-store' })
       .then(response => {
         if (!response.ok) throw new Error('The local AppForge API is unavailable.');
         return response.json() as Promise<GuildSnapshot>;
       })
       .then(snapshot => setData(current => {
-        if ((current?.run?.revision ?? -1) > (snapshot.run?.revision ?? -1)) return current;
+        if (current?.run?.taskId === snapshot.run?.taskId && (current?.run?.revision ?? -1) > (snapshot.run?.revision ?? -1)) return current;
         return snapshot;
       }))
       .catch(() => { if (!controller.signal.aborted) setError('The local AppForge API is unavailable. Start it with npm run api and retry.'); });
