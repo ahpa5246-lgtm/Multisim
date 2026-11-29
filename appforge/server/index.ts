@@ -1,3 +1,4 @@
+import { runHealingLab, type LabResult } from './healing-lab.ts';
 import { githubDiagnostics } from './github-diagnostics.ts';
 import { githubProjectDraft } from './project-draft.ts';
 import { remoteProjectRelease } from './project-release.ts';
@@ -54,6 +55,7 @@ const projectRelease = githubToken && projectVerifierUrl && projectVerifierToken
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
   geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined, githubToken && process.env.APPFORGE_DIAGNOSTICS_REPOSITORY ? githubDiagnostics(githubToken,process.env.APPFORGE_DIAGNOSTICS_REPOSITORY) : undefined);
 
+let lab:LabResult|undefined;
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
 
@@ -105,10 +107,10 @@ const server = createServer(async (request, response) => {
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey)
         : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
-      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease) });
+      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish', '/api/run/healing-lab'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -124,6 +126,18 @@ const server = createServer(async (request, response) => {
           const mission = engine.saveMission(input);
           automaticBuildError = undefined;
           return send(200, mission);
+        }
+        if(request.url==='/api/run/healing-lab'){
+          const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
+          if(!githubToken||!repository)return send(409,{error:'Configure GitHub diagnostics first.'});
+          const mission=store.getMission();
+          if(mission.repository.replace(/\\/$/,'')!==repository)return send(409,{error:'Lab requires the configured diagnostic repository.'});
+          const provider=mission.provider.toLowerCase()==='gemini'&&geminiKey?geminiProvider(geminiKey):mission.provider.toLowerCase()==='openai'&&apiKey?openAIProvider(apiKey):undefined;
+          if(!provider)return send(409,{error:'Configure the selected provider.'});
+          automaticBuild=true;automaticBuildError=undefined;
+          void runHealingLab(mission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;})
+            .catch(e=>{automaticBuildError=String(e);}).finally(()=>{automaticBuild=false;});
+          return send(202,{accepted:true});
         }
         const command = input as { taskId?: unknown; revision?: unknown } | null;
         const taskId = command?.taskId;
