@@ -445,3 +445,42 @@ nav button[aria-current] .nav-icon { color: #ffe5af; }
 .showcase-scope svg { background: repeating-linear-gradient(90deg, #68bdb91a 0 1px, transparent 1px 10%); }
 .stage-track [aria-current] { background: linear-gradient(125deg, #443421, #192831 75%); }
 .guild-section-2 > .panel, .guild-section-3 > .panel { box-shadow: inset 0 0 0 3px #d1a36620, 5px 5px #10191d; }
+
+
+/* Section-specific editorial layouts; preserve the existing interactive content. */
+.guild-section:not(.guild-section-0) .guild-heading {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem;
+  padding: 0; overflow: hidden; isolation: isolate;
+  background: #19252c; border: 3px double var(--section-metal, #a67b48);
+}
+.guild-section:not(.guild-section-0) .guild-heading > div {
+  position: relative; z-index: 1; padding: clamp(1rem, 3vw, 2rem);
+  background: linear-gradient(90deg, #101b25f5, #101b25a0 65%, transparent);
+}
+.guild-section:not(.guild-section-0) .guild-heading h1 {
+  font-size: clamp(1.9rem, 4vw, 3.2rem); margin: 0 0 .6rem;
+}
+.guild-section:not(.guild-section-0) .guild-heading img {
+  display: block; width: 100%; max-width: none; height: auto;
+  aspect-ratio: 3 / 1; object-fit: cover; border: 0;
+  image-rendering: pixelated; grid-row: 2; align-self: end;
+}
+.guild-section-1 { --section-metal: #c39559; }
+.guild-section-2 { --section-metal: #80a9b9; }
+.guild-section-3 { --section-metal: #b5ae78; }
+.guild-section-4 { --section-metal: #c58b62; }
+.guild-section-1 .guild-heading { background: #30271f; }
+.guild-section-2 .guild-heading { background: #132e3c; }
+.guild-section-3 .guild-heading { background: #23352e; }
+.guild-section-4 .guild-heading { background: #382b29; }
+.guild-section-3 .panel { background: linear-gradient(120deg, #243630, #202a28); border-color: #8d9369; }
+.guild-section-4 .panel { background: linear-gradient(120deg, #392b26, #262b30); border-color: #ae8059; }
+.guild-section:not(.guild-section-0) .panel::after,
+.guild-section:not(.guild-section-0) .guild-heading::after { display: none; }
+.section-stage:has(.guild-section:not(.guild-section-0))::before,
+.section-stage:has(.guild-section:not(.guild-section-0))::after { display: none; }
+@media (min-width: 760px) {
+  .guild-section:not(.guild-section-0) .guild-heading { grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr); align-items: stretch; gap: 0; }
+  .guild-section:not(.guild-section-0) .guild-heading > div { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+  .guild-section:not(.guild-section-0) .guild-heading img { grid-row: 1; grid-column: 2; aspect-ratio: 2 / 1; }
+}
