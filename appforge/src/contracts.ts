@@ -49,6 +49,8 @@ export type GuildSnapshot = {
   applicationPublishingConfigured?: boolean;
   projectPublishingConfigured?: boolean;
   automaticBuildError?: string;
+  healingLabConfigured?: boolean;
+  healingLab?: {status:'running'|'passed'|'failed'|'blocked';detail:string;attempts:{commit:string;digest:string;status:string;url?:string}[];input:number;output:number;usageKnown:boolean;branch?:string};
 };
 
 export type RunStage = Role | 'Escalation';

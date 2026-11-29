@@ -1,3 +1,4 @@
+import { runHealingLab, type LabResult } from './healing-lab.ts';
 import { githubDiagnostics } from './github-diagnostics.ts';
 import { githubProjectDraft } from './project-draft.ts';
 import { remoteProjectRelease } from './project-release.ts';
@@ -54,8 +55,41 @@ const projectRelease = githubToken && projectVerifierUrl && projectVerifierToken
 const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, instructions, undefined,
   geminiKey ? geminiProvider(geminiKey) : undefined, githubToken ? githubPublisher(githubToken) : undefined, githubDiscovery(), release, publicReferenceDiscovery(), githubToolInventory(), localModel, projectRelease, githubToken ? githubProjectDraft(githubToken) : undefined, githubToken && process.env.APPFORGE_DIAGNOSTICS_REPOSITORY ? githubDiagnostics(githubToken,process.env.APPFORGE_DIAGNOSTICS_REPOSITORY) : undefined);
 
+let lab:LabResult|undefined;
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
+function launchHealingLab(){
+  const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
+  if(automaticBuild||!githubToken||!repository)return false;
+  const mission=store.getMission();
+  // Use configured provider; a clean Render disk can have no selected mission.
+  const providerName=mission.provider.toLowerCase()||(geminiKey?'gemini':'openai');
+  const provider=providerName==='gemini'&&geminiKey?geminiProvider(geminiKey):providerName==='openai'&&apiKey?openAIProvider(apiKey):undefined;
+  if(!provider)return false;
+  const labMission={...mission,repository,provider:providerName,model:mission.model||(providerName==='gemini'?'gemini-3.1-flash-lite':'gpt-4.1-mini')};
+  automaticBuild=true;automaticBuildError=undefined;
+  void runHealingLab(labMission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;})
+    .catch(e=>{automaticBuildError=String(e);}).finally(()=>{automaticBuild=false;});
+  return true;
+}
+async function startRequestedLab(){
+  const id=process.env.APPFORGE_HEALING_LAB_START_ID;
+  const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
+  if(!id||!/^[-a-z0-9]{1,64}$/.test(id)||!githubToken||!repository)return;
+  // An atomic Git ref is a durable, one-use start marker across free Render restarts.
+  try{
+    const api='https://api.github.com/repos'+new URL(repository).pathname;
+    const headers={Authorization:'Bearer '+githubToken,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+    const head=await fetch(api+'/git/ref/heads/appforge/diagnostics',{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!head.ok)throw Error('Unable to read lab runner ref: '+head.status);
+    const sha=(await head.json()).object.sha;
+    const claim=await fetch(api+'/git/refs',{method:'POST',headers,body:JSON.stringify({ref:'refs/heads/appforge/lab-launch/'+id,sha}),redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(claim.status===422)return; // Existing marker: never silently launch a duplicate.
+    if(!claim.ok)throw Error('Unable to claim lab start: '+claim.status);
+    if(!launchHealingLab())throw Error('Lab start blocked: provider unavailable or another operation is active');
+    console.log('Self-Healing Lab startup requested and accepted: '+id);
+  }catch(e){automaticBuildError=String(e);console.error('Self-Healing Lab startup blocked: '+String(e));}
+}
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -105,10 +139,10 @@ const server = createServer(async (request, response) => {
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey)
         : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
-      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease) });
+      return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
-    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish'].includes(request.url ?? '');
+    const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish', '/api/run/healing-lab'].includes(request.url ?? '');
     if (isMission || isRun) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
@@ -124,6 +158,10 @@ const server = createServer(async (request, response) => {
           const mission = engine.saveMission(input);
           automaticBuildError = undefined;
           return send(200, mission);
+        }
+        if(request.url==='/api/run/healing-lab'){
+          if(!launchHealingLab())return send(409,{error:'Lab is busy or the selected provider/repository is not configured.'});
+          return send(202,{accepted:true});
         }
         const command = input as { taskId?: unknown; revision?: unknown } | null;
         const taskId = command?.taskId;
@@ -189,6 +227,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invali
 server.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () => {
   engine.interrupt();
   console.log(`AppForge listening on port ${port}`);
+  void startRequestedLab();
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => store.close()));

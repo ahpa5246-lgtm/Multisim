@@ -248,6 +248,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
             {run.projectVerification?.checks.map(check => <p key={check.requirementId}>{check.requirementId}: {check.passed ? 'Passed' : 'Failed'} — {check.evidence}</p>)}
             {run.projectPublication && <a href={run.projectPublication.url}>Published verified project</a>}
           </details>}
+          {data.healingLabConfigured && <section><h3>Self-Healing Lab</h3><p>Run a separate fault-injection fixture with fixed acceptance checks. Does not modify the active project.</p><button disabled={pending||data.automaticBuild} onClick={()=>void submit('healing-lab' as Parameters<typeof submit>[0],task.id)}>Run Self-Healing Lab</button>{data.healingLab&&<><p>{data.healingLab.status}: {data.healingLab.detail}</p><p>Tokens: {data.healingLab.usageKnown?data.healingLab.input+' / '+data.healingLab.output:'Unknown'}</p>{data.healingLab.attempts.map(a=><p key={a.commit}>{a.commit.slice(0,7)} — {a.status} {a.url&&<a href={a.url}>Evidence</a>}</p>)}</>}</section>}
           {data.automaticBuild && <p role="status">Automatic build in progress. Follow the execution log for progress.</p>}
           {data.automaticBuildError && <p role="alert">{data.automaticBuildError}</p>}
           {!run && <p>Starting sends your mission brief to {data.mission.provider || 'the selected provider'}.</p>}
