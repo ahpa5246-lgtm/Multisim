@@ -172,7 +172,7 @@ const server = createServer(async (request, response) => {
       if (asset) {
         try {
           const body = await readFile(new URL(`../dist/${asset}`, import.meta.url));
-          const type = asset.endsWith('.js') ? 'text/javascript' : asset.endsWith('.css') ? 'text/css' : 'text/html';
+          const type = asset.endsWith('.js') ? 'text/javascript' : asset.endsWith('.css') ? 'text/css' : asset.endsWith('.svg') ? 'image/svg+xml' : asset.endsWith('.png') ? 'image/png' : asset.endsWith('.webp') ? 'image/webp' : /\.jpe?g$/.test(asset) ? 'image/jpeg' : asset.endsWith('.woff2') ? 'font/woff2' : asset.endsWith('.html') ? 'text/html' : 'application/octet-stream';
           response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
           return response.end(body);
         } catch { return send(404, { error: 'File unavailable.' }); }

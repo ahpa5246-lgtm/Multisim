@@ -404,7 +404,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
       }
       if(!research)return save(run,{status:'paused'},{kind:'verification',detail:'Research or planning has material unresolved gaps after retry limit. Publication blocked.'});
       for (let attempt = 0; attempt <= Math.min(2,mission.retryLimit); attempt++) {
-        if (run.projectReview?.verdict === 'accept' && run.projectCandidate) {
+        if (run.projectReview?.verdict === 'accept' && run.projectCandidate && !run.sparkCheckpoint) {
           const defects=sourcePreflight(run.projectCandidate);
           if(!defects.length)return run;
           run=save(run,{status:'paused',projectReview:{digest:projectDigest(run.projectCandidate),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight rejected previously accepted candidate.'});
@@ -412,6 +412,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         checkBudget(run, mission);
         // Resume reviewing a candidate if its source review was interrupted, rather than regenerate it.
         const existing=run.projectCandidate;
+        const priorReview=run.projectReview;
         const generated = existing && !run.sparkCheckpoint && !run.projectReview
           ? {project:existing}
           : await generateProject(call, mission, research, existing, run.projectReview?.feedback, {
@@ -423,6 +424,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         });
         if(generated.project!==existing)run = save(run, {projectCandidate: generated.project, sparkCheckpoint: undefined, projectReview: undefined, projectVerification: undefined, projectPublication: undefined, status: 'ready'}, {kind: 'verification', detail: 'Multi-file project generated; execution not verified.'});
         run=await syncDraft(run);
+        if(existing && priorReview?.verdict==='revise' && projectDigest(existing)===projectDigest(generated.project))return save(run,{status:'paused',projectReview:priorReview},{kind:'verification',detail:'Repair made no source changes. Preserved the previous candidate; resume with targeted feedback.'});
         const defects=sourcePreflight(generated.project);
         if(defects.length){
           run=save(run,{status:'paused',projectReview:{digest:projectDigest(generated.project),verdict:'revise',feedback:'Deterministic preflight findings:\n'+defects.join('\n')}},{kind:'verification',detail:'Source preflight failed: '+defects.join('; ')});
