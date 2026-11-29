@@ -1,3 +1,4 @@
+import { recoverProjectDraft } from './project-recovery.ts';
 import { runHealingLab, type LabResult, type LabCase } from './healing-lab.ts';
 import { githubDiagnostics } from './github-diagnostics.ts';
 import { githubProjectDraft } from './project-draft.ts';
@@ -143,8 +144,9 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
+    const isRecovery=request.method==='POST'&&request.url==='/api/project/recover';
     const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish', '/api/run/healing-lab'].includes(request.url ?? '');
-    if (isMission || isRun) {
+    if (isMission || isRun || isRecovery) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
       if (hosted && (!origin || origin !== publicOrigin!.origin)) return send(403, { error: 'Expected the configured site origin.' });
@@ -155,6 +157,22 @@ const server = createServer(async (request, response) => {
       try {
         const input = await readJson(request);
         if (automaticBuild) return send(409, { error: 'An automatic build is in progress.' });
+        if(isRecovery){
+          if(!githubToken)return send(409,{error:'GitHub token not configured.'});
+          const mission=store.getMission();
+          if(store.getRun())return send(409,{error:'An existing run is present; recovery will not overwrite it.'});
+          const branch=(input as {branch?:unknown})?.branch;
+          if(typeof branch!=='string')return send(400,{error:'Provide a draft branch name.'});
+          if(!mission.repository||!mission.application)return send(409,{error:'Save Mission Setup before recovering a draft.'});
+          automaticBuild=true;
+          try{
+            const recovered=await recoverProjectDraft(mission.repository,branch,githubToken);
+            if(recovered.application.toLowerCase()!==mission.application.toLowerCase())throw Error('Draft application does not match Mission Setup.');
+            const task=store.listTasks()[0];if(!task||store.getRun())throw Error('Mission changed during recovery.');
+            store.saveRun(undefined,{taskId:task.id,stage:'Quill',status:'paused',revision:0,retries:0,projectCandidate:recovered.project,projectDraft:recovered.draft,events:[{stage:'Quill',kind:'verification',timestamp:new Date().toISOString(),detail:'Recovered immutable GitHub draft '+recovered.draft.commit+'; previous local research and logs were not recovered. Recheck diagnostics before source repair.'}]});
+            return send(200,store.getRun());
+          }finally{automaticBuild=false;}
+        }
         if (isMission) {
           const mission = engine.saveMission(input);
           automaticBuildError = undefined;

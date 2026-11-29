@@ -408,6 +408,11 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
     }
     try {
       run=await syncDraft(run);
+      // A recovered source bundle must be diagnosed before spending tokens on planning.
+      if(run.projectCandidate&&run.projectDraft&&!run.sparkCheckpoint&&!run.projectReview){
+        run=await diagnose(run);
+        if(run.projectDiagnostic?.status==='pending'||run.projectDiagnostic?.status==='unavailable')return run;
+      }
       const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
       let research: unknown;
       for (let round=0;round<=mission.retryLimit;round++) {

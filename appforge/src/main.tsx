@@ -493,8 +493,20 @@ function App() {
     } finally { setAdvancing(false); }
   }
 
+  async function recoverDraft(){
+    const branch=window.prompt('Paste the existing AppForge draft branch name (appforge/drafts/...)');
+    if(!branch)return;
+    setAdvancing(true);setError('');
+    try{
+      const response=await fetch('/api/project/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({branch:branch.trim()})});
+      if(!response.ok){const body=await response.json();throw Error(body.error??'Recovery failed');}
+      const run=await response.json() as GuildRun;
+      setData(current=>current&&({...current,run}));setAttempt(v=>v+1);
+    }catch(e){setError(String(e));}finally{setAdvancing(false);}
+  }
   const illustration = sectionArt[section];
   const sectionContent = <div className={`guild-section guild-section-${sections.indexOf(section)}`}>
+    {section==='Command Center'&&data?.githubConfigured&&data.mission.repository&&!data.run&&<div className="actions"><button type="button" disabled={advancing||data.automaticBuild} onClick={()=>void recoverDraft()}>Recover existing GitHub project</button></div>}
     <header className="guild-heading">
       <div><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></div>
       {illustration && <img src={illustration} width={192} height={96} alt="" />}
