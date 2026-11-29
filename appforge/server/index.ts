@@ -58,6 +58,38 @@ const engine = workflow(store, apiKey ? openAIProvider(apiKey) : undefined, inst
 let lab:LabResult|undefined;
 let automaticBuild = false;
 let automaticBuildError: string | undefined;
+function launchHealingLab(){
+  const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
+  if(automaticBuild||!githubToken||!repository)return false;
+  const mission=store.getMission();
+  // Use configured provider; a clean Render disk can have no selected mission.
+  const providerName=mission.provider.toLowerCase()||(geminiKey?'gemini':'openai');
+  const provider=providerName==='gemini'&&geminiKey?geminiProvider(geminiKey):providerName==='openai'&&apiKey?openAIProvider(apiKey):undefined;
+  if(!provider)return false;
+  const labMission={...mission,repository,provider:providerName,model:mission.model||(providerName==='gemini'?'gemini-3.1-flash-lite':'gpt-4.1-mini')};
+  automaticBuild=true;automaticBuildError=undefined;
+  void runHealingLab(labMission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;})
+    .catch(e=>{automaticBuildError=String(e);}).finally(()=>{automaticBuild=false;});
+  return true;
+}
+async function startRequestedLab(){
+  const id=process.env.APPFORGE_HEALING_LAB_START_ID;
+  const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
+  if(!id||!/^[-a-z0-9]{1,64}$/.test(id)||!githubToken||!repository)return;
+  // An atomic Git ref is a durable, one-use start marker across free Render restarts.
+  try{
+    const api='https://api.github.com/repos'+new URL(repository).pathname;
+    const headers={Authorization:'Bearer '+githubToken,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+    const head=await fetch(api+'/git/ref/heads/appforge/diagnostics',{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!head.ok)throw Error('Unable to read lab runner ref: '+head.status);
+    const sha=(await head.json()).object.sha;
+    const claim=await fetch(api+'/git/refs',{method:'POST',headers,body:JSON.stringify({ref:'refs/heads/appforge/lab-launch/'+id,sha}),redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(claim.status===422)return; // Existing marker: never silently launch a duplicate.
+    if(!claim.ok)throw Error('Unable to claim lab start: '+claim.status);
+    if(!launchHealingLab())throw Error('Lab start blocked: provider unavailable or another operation is active');
+    console.log('Self-Healing Lab startup requested and accepted: '+id);
+  }catch(e){automaticBuildError=String(e);console.error('Self-Healing Lab startup blocked: '+String(e));}
+}
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -128,15 +160,7 @@ const server = createServer(async (request, response) => {
           return send(200, mission);
         }
         if(request.url==='/api/run/healing-lab'){
-          const repository=process.env.APPFORGE_DIAGNOSTICS_REPOSITORY;
-          if(!githubToken||!repository)return send(409,{error:'Configure GitHub diagnostics first.'});
-          const mission=store.getMission();
-          if(mission.repository.replace(/\\/$/,'')!==repository)return send(409,{error:'Lab requires the configured diagnostic repository.'});
-          const provider=mission.provider.toLowerCase()==='gemini'&&geminiKey?geminiProvider(geminiKey):mission.provider.toLowerCase()==='openai'&&apiKey?openAIProvider(apiKey):undefined;
-          if(!provider)return send(409,{error:'Configure the selected provider.'});
-          automaticBuild=true;automaticBuildError=undefined;
-          void runHealingLab(mission,provider,githubProjectDraft(githubToken),githubDiagnostics(githubToken,repository),value=>{lab=value;})
-            .catch(e=>{automaticBuildError=String(e);}).finally(()=>{automaticBuild=false;});
+          if(!launchHealingLab())return send(409,{error:'Lab is busy or the selected provider/repository is not configured.'});
           return send(202,{accepted:true});
         }
         const command = input as { taskId?: unknown; revision?: unknown } | null;
@@ -203,6 +227,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invali
 server.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', () => {
   engine.interrupt();
   console.log(`AppForge listening on port ${port}`);
+  void startRequestedLab();
 });
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => server.close(() => store.close()));

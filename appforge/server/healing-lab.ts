@@ -26,6 +26,7 @@ export async function runHealingLab(mission:Mission,call:Provider,save:SaveProje
    for(let i=0;i<40&&result.status==='pending';i++){await wait();result=await diagnose(mission.repository,draft);}
    if(result.digest!==draft.digest||result.commit!==draft.commit)throw Error('Evidence identity mismatch');
    state.attempts.push({commit:draft.commit,digest:draft.digest,status:result.status,url:result.url});
+   update('Execution '+result.status+' for '+draft.commit);
    if(result.status==='pending'||result.status==='unavailable'){update(result.detail,'blocked');return state;}
    if(attempt===0&&result.status!=='failed'){update('Negative control did not fail; no healing proof','failed');return state;}
    if(result.status==='passed'){update('Observed failing baseline followed by repaired candidate passing fixed acceptance checks','passed');return state;}
