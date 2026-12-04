@@ -9,7 +9,7 @@ export type WebBlueprint={title:string;lang:string;text:string;design:Record<str
 export type WebView={width:number;height:number;blueprint:WebBlueprint;layout:{page_w:number;page_h:number;type:Record<string,number>;blocks:{tag:string;y:number;w:number;h:number;pad:number[];per_row:number;heading?:string;gap?:number;background?:string}[]};screenshot:string;digest:string};
 export type WebStudy={version:1;kind:'website-study';target:string;capturedAt:string;widths:number[];pages:{path:string;views:WebView[];states:{label:string;expanded:boolean;screenshot:string;digest:string}[]}[];limitations:string[];blocked:string[];errors:string[];failed:string[]};
 export type SavedStudy={id:string;role:'reference'|'candidate';source:'imported'|'browser';study:WebStudy;createdAt:string};
-export type WebSnapshot={reference?:SavedStudy;candidate?:SavedStudy;browserConfigured:boolean;busy:boolean;error?:string};
+export type WebSnapshot={reference?:SavedStudy;candidate?:SavedStudy;browserConfigured:boolean;browserMode?:'worker'|'local'|'github'|'import';busy:boolean;error?:string};
 const rec=(v:unknown):Record<string,unknown>=>{if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Expected a capture object.');return v as Record<string,unknown>;};
 const text=(v:unknown,max=200)=>typeof v==='string'?v.slice(0,max):'';
 const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?Math.max(-1000000,Math.min(1000000,v)):0;
