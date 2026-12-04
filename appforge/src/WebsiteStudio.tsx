@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import CraftWorkbench from './CraftWorkbench.tsx';
 import type { ReactNode } from 'react';
 import type { SavedStudy, WebSnapshot, WebView } from '../server/website-store.ts';
 import type { Mission } from './contracts.ts';
@@ -84,6 +85,7 @@ export default function WebsiteStudio({mission,onCommand}:{mission:Mission;onCom
       {[['Reference',aPage],['Candidate',bPage]].map(([label,page])=>{const p=page as typeof aPage;return p&&p.states.length>0&&<details key={String(label)}><summary>{String(label)} captured disclosure states</summary><div className="web-capture-grid">{p.states.map((s,i)=><div className="web-preview" key={i}><p>{s.label} · {s.expanded?'Expanded':'Closed'}</p><img src={picture(s)} alt={s.label+' disclosure state'}/></div>)}</div></details>;})}
       {[data.reference,data.candidate].filter((r):r is SavedStudy=>Boolean(r)).map(r=><details key={r.id}><summary>{r.role} capture limits and browser diagnostics</summary>{[...r.study.limitations,...r.study.blocked.map(x=>'Blocked: '+x),...r.study.errors.map(x=>'Browser error: '+x),...r.study.failed.map(x=>'Failed request: '+x)].map((s,i)=><p key={i}>{s}</p>)}</details>)}
     </Panel>}
+    <CraftWorkbench key={mission.repository+'|'+mission.application} reference={a} candidate={b}/>
     <Panel title="Local browser tools"><p>From the appforge directory, install the browser verifier and capture authorized pages. Public HTTPS only by default. Capture a local development server with the explicit --local flag.</p><pre>{'npm --prefix verifier ci\nnpm --prefix verifier exec -- playwright install chromium\nnode verifier/website-study.mjs capture https://example.com reference.json\nnode verifier/website-study.mjs capture http://127.0.0.1:3000 candidate.json --local\nnode verifier/website-study.mjs compare reference.json candidate.json comparison.json'}</pre><p className="subtle">Visitor layout measurement adapted from Craft Anything (MIT); no original website source, form values, authentication credentials or brand assets are reused as implementation.</p></Panel>
   </div>;
 }

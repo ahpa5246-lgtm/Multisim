@@ -23,5 +23,7 @@ jobs:
       - run: npm run build
       - run: npm --prefix verifier ci
       - run: ./verifier/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: bash scripts/install-craft-engine.sh
+      - run: node verifier/craft-engine-smoke.mjs
       - run: node verifier/website-study-test.mjs
       - run: node verifier/operations-ui.mjs

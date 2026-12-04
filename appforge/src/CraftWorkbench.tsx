@@ -1,0 +1,25 @@
+import {useEffect,useState} from 'react';
+import type {NativeCatalog,NativeResult} from '../server/craft-engine.ts';
+import type {WebView} from '../server/website-store.ts';
+type Snapshot={catalog:NativeCatalog;results:NativeResult[];busy:boolean};
+const example=JSON.stringify([{kind:'goto',url:'https://example.com'},{kind:'click',role:'button',name:'Open menu'}],null,2);
+function toPng(view:WebView){return new Promise<string>((resolve,reject)=>{const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const ctx=c.getContext('2d');if(!ctx)throw Error('Canvas unavailable');ctx.drawImage(img,0,0);resolve(c.toDataURL('image/png').split(',')[1]);}catch(e){reject(e);}};img.onerror=()=>reject(Error('Screenshot failed to decode'));img.src='data:image/jpeg;base64,'+view.screenshot;});}
+export default function CraftWorkbench({reference,candidate}:{reference?:WebView;candidate?:WebView}){
+  const [data,setData]=useState<Snapshot>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[script,setScript]=useState(example);
+  async function refresh(recheck=false){const r=await fetch('/api/craft'+(recheck?'?refresh=1':''),{cache:'no-store'});if(!r.ok)throw Error('Native engine API unavailable.');setData(await r.json());}
+  useEffect(()=>{void refresh().catch(e=>setError(String(e)));},[]);
+  async function action(tool:string,input:unknown){setBusy(true);setError('');try{const r=await fetch('/api/craft/'+tool,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});const v=await r.json();if(!r.ok)throw Error(v.error??'Native operation failed.');await refresh();}catch(e){setError(String(e));}finally{setBusy(false);}}
+  async function compare(){if(!reference||!candidate)return;setBusy(true);setError('');try{const [before,after]=await Promise.all([toPng(reference),toPng(candidate)]);await action('run',{tool:'pixels',input:{before,after}});}catch(e){setError(String(e));}finally{setBusy(false);}}
+  const catalog=data?.catalog,tools=catalog?.tools.filter(t=>(t.id+' '+t.name+' '+t.group).toLowerCase().includes(query.toLowerCase()))??[];
+  return <section className="panel"><h2>Craft Anything · Native Engine</h2>
+    <p>Original Rust engine, pinned release. The hosted integration only runs offline screenshot comparison and script validation; the catalog is not a list of remotely callable tools.</p>
+    <div className="actions"><strong>{catalog?.available?'Connected · '+catalog.version:catalog?'Unavailable':'Checking engine…'}</strong><button disabled={busy} onClick={()=>void refresh(true).catch(e=>setError(String(e)))}>Check engine</button></div>
+    {catalog?.error&&<p role="status">{catalog.error}</p>}{error&&<p role="alert">{error}</p>}
+    <div className="web-metrics"><div><small>Tools reported by installed binary</small><strong>{catalog?.available?catalog.tools.length:'—'}</strong></div><div><small>Hosted native operations</small><strong>{catalog?.available?2:0}</strong></div><div><small>Saved results</small><strong>{data?.results.length??0}</strong></div></div>
+    <details><summary>Native tool catalog</summary><label>Find tools<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><p>{tools.length} matching tools. Tools outside the two hosted operations require the local CLI/MCP and appropriate permissions.</p><div className="table-wrap"><table><thead><tr><th>Tool</th><th>Group</th></tr></thead><tbody>{tools.slice(0,100).map(t=><tr key={t.id}><td>{t.name}<br/><code>{t.id}</code></td><td>{t.group}</td></tr>)}</tbody></table></div></details>
+    <h3>Native visual comparison</h3><p>Uses the selected reference and candidate viewport above. The browser converts the captured JPEGs to PNG; the Rust engine computes layout similarity and perceptual detail (SSIM). These are operator-supplied images, not independent release verification.</p><button disabled={busy||data?.busy||!catalog?.available||!reference||!candidate} onClick={()=>void compare()}>Compare with Rust engine</button>
+    <h3>Walkthrough preflight</h3><label>Interaction script JSON<textarea rows={8} value={script} onChange={e=>setScript(e.target.value)} maxLength={32000}/></label><button disabled={busy||data?.busy||!catalog?.available} onClick={()=>{try{void action('run',{tool:'walkthrough',input:{script:JSON.parse(script)}});}catch(e){setError(String(e));}}}>Validate script with native engine</button>
+    <p className="subtle">Syntax and selectors are checked; this does not click or submit anything.</p>
+    <h3>Native evidence ledger</h3>{!data?.results.length&&<p>No native results recorded for this mission.</p>}{data?.results.map(r=><details key={r.id}><summary>{r.summary}</summary><p>{r.engine} · {new Date(r.createdAt).toLocaleString()}</p><pre>{JSON.stringify(r.result,null,2)}</pre><button disabled={busy||data.busy} onClick={()=>{if(window.confirm('Delete this native result?'))void action('delete',{id:r.id});}}>Delete result</button></details>)}
+  </section>;
+}

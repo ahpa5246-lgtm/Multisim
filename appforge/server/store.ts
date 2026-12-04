@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { openOperations } from './operations.ts';
 import { openWebsiteStore } from './website-store.ts';
+import { openCraftStore } from './craft-engine.ts';
 import { roles, taskStatuses } from '../src/contracts.ts';
 import type { AgentPreference, GuildRun, Mission, Role, Task } from '../src/contracts.ts';
 
@@ -129,8 +130,9 @@ export function openStore(path: string, tasks: readonly Task[]) {
   }
   const operations = openOperations(db);
   const websites = openWebsiteStore(db);
+  const craft = openCraftStore(db);
   return {
-    operations, websites,
+    operations, websites, craft,
     getMission(): Mission {
       return JSON.parse(String(db.prepare('SELECT data FROM mission WHERE id = 1').get()?.data)) as Mission;
     },

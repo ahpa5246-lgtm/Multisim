@@ -17,6 +17,7 @@ import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.ts';
 import { websiteRunner } from './website-runner.ts';
+import { nativeEngine, MAX_ENGINE_REQUEST } from './craft-engine.ts';
 import { WEBSITE_LIMIT, webScope } from './website-store.ts';
 import { geminiProvider, localModelProvider, openAIProvider } from './provider.ts';
 import { workflow } from './workflow.ts';
@@ -34,6 +35,9 @@ await mkdir(state, { recursive: true, mode: 0o700 });
 const store = openStore(join(state, 'guild.sqlite'), []);
 const operations=store.operations;
 const websiteBrowser=websiteRunner();
+const craftEngine=nativeEngine();
+let craftBusy=false;
+async function craftSnapshot(refresh=false){return {catalog:await craftEngine.catalog(refresh),results:store.craft.list(store.getMission()),busy:craftBusy};}
 let websiteBusy=false;
 let websiteError:string|undefined;
 function websiteSnapshot(){const mission=store.getMission();return {reference:store.websites.get(mission,'reference'),candidate:store.websites.get(mission,'candidate'),browserConfigured:websiteBrowser.configured,browserMode:websiteBrowser.mode,busy:websiteBusy,error:websiteError};}
@@ -169,12 +173,14 @@ const server = createServer(async (request, response) => {
       return send(200, { mission, operations:{...operations.snapshot(),webhookConfigured:Boolean(webhook),automaticDelivery:autoDelivery}, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
     if(request.method==='GET'&&request.url==='/api/website')return send(200,websiteSnapshot());
+    if(request.method==='GET'&&['/api/craft','/api/craft?refresh=1'].includes(request.url??''))return send(200,await craftSnapshot(request.url?.includes('refresh=1')));
+    const isCraft=request.method==='POST'&&['/api/craft/run','/api/craft/delete'].includes(request.url??'');
     const isWebsite=request.method==='POST'&&['/api/website/import','/api/website/capture','/api/website/delete'].includes(request.url??'');
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
     const isRecovery=request.method==='POST'&&request.url==='/api/project/recover';
     const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish', '/api/run/healing-lab'].includes(request.url ?? '');
     const isOperation=request.method==='POST'&&['/api/operations/lesson','/api/operations/delete-lesson','/api/operations/read','/api/operations/deliver'].includes(request.url??'');
-    if (isMission || isRun || isRecovery || isOperation || isWebsite) {
+    if (isMission || isRun || isRecovery || isOperation || isWebsite || isCraft) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
       if (hosted && (!origin || origin !== publicOrigin!.origin)) return send(403, { error: 'Expected the configured site origin.' });
@@ -183,7 +189,17 @@ const server = createServer(async (request, response) => {
         return send(415, { error: 'Expected application/json.' });
       }
       try {
-        const input = await readJson(request, isWebsite&&request.url==='/api/website/import'?WEBSITE_LIMIT+4096:65_536);
+        const input = await readJson(request, isCraft?MAX_ENGINE_REQUEST:isWebsite&&request.url==='/api/website/import'?WEBSITE_LIMIT+4096:65_536);
+        if(isCraft){
+          if(craftBusy||automaticBuild||store.getRun()?.status==='working')return send(409,{error:'Finish the active operation first.'});
+          const mission=store.getMission();
+          if(!mission.repository||!mission.application)return send(409,{error:'Save Mission Setup first.'});
+          const v=input as {tool?:unknown;input?:unknown;id?:unknown};
+          if(request.url==='/api/craft/delete'){store.craft.remove(mission,v?.id);return send(200,await craftSnapshot());}
+          craftBusy=true;
+          try{const result=await craftEngine.execute(v?.tool,v?.input);if(webScope(mission)!==webScope(store.getMission()))throw Error('Mission changed during native analysis.');store.craft.save(mission,result);}finally{craftBusy=false;}
+          return send(200,await craftSnapshot());
+        }
         if(isWebsite){
           if(websiteBusy||automaticBuild||store.getRun()?.status==='working')return send(409,{error:'Finish the active operation before changing website evidence.'});
           const mission=store.getMission();
