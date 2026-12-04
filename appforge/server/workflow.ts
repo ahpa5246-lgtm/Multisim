@@ -147,6 +147,7 @@ export function workflow(store: Store, provider: Provider | undefined, instructi
             task, repository: mission.repository, objectives: mission.objectives, restrictions: mission.restrictions,
             preferences: agent.preferences,
             verifiedMemory: store.operations.memory(mission),
+            websiteEvidence: store.websites.context(mission),
             repositoryResearch: textOnly ? compactResearch(research) : research,
             targetReferences: textOnly ? compactReferences(targetReferences) : targetReferences,
             toolInventory: textOnly ? compactInventory(toolInventory) : toolInventory, role,
@@ -341,7 +342,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
 
   async function projectStages(run: GuildRun, mission: Mission, role: StageRole, scope: string, context: unknown) {
     let current = run;
-    const report = await runAgentStages(ensureProvider(mission), mission, role, scope, {context,verifiedMemory:store.operations.memory(mission)}, {
+    const report = await runAgentStages(ensureProvider(mission), mission, role, scope, {context,verifiedMemory:store.operations.memory(mission),websiteEvidence:store.websites.context(mission)}, {
       records: current.agentStages ?? [],
       beforeCall: () => checkBudget(current, mission),
       record: (record, result) => {
@@ -433,7 +434,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         }
         if(run.projectDiagnostic?.status==='failed'&&diagnosticRepairTargets(run.projectCandidate!,run.projectDiagnostic.detail).length)return save(run,{status:'paused'},{kind:'verification',detail:'Targeted repair budget reached; draft and execution evidence retained.'});
       }
-      const baseline = {repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
+      const baseline = {websiteEvidence:store.websites.context(mission),repository:run.research,references:run.targetReferences,inventory:run.toolInventory,decisions:run.events.filter(e=>e.kind==='completed'&&e.detail&&!e.detail.startsWith('Spark 3/4:')&&!e.detail.includes(' — rejected:')).slice(0,12).map(e=>({stage:e.stage,detail:e.detail?.slice(0,1200)}))};
       let research: unknown;
       for (let round=0;round<=mission.retryLimit;round++) {
         const previous=run.agentStages?.filter(r=>r.scope==='research-'+(round-1)||r.scope==='plan-'+(round-1));
@@ -442,7 +443,7 @@ You are Aegis, the fifth agent and final reviewer. Compare the generated applica
         const blueprint=await projectStages(run,mission,'Blueprint','plan-'+round,{baseline,scout:scout.report.records,previous});
         run=blueprint.run;
         if(scout.report.verdict==='accept'&&blueprint.report.verdict==='accept'){
-          research={...baseline,scout:scout.report.records,blueprint:blueprint.report.records,verifiedMemory:store.operations.memory(mission)};
+          research={...baseline,scout:scout.report.records,blueprint:blueprint.report.records,verifiedMemory:store.operations.memory(mission),websiteEvidence:store.websites.context(mission)};
           break;
         }
       }
