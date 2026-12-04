@@ -36,7 +36,7 @@ const operations=store.operations;
 const websiteBrowser=websiteRunner();
 let websiteBusy=false;
 let websiteError:string|undefined;
-function websiteSnapshot(){const mission=store.getMission();return {reference:store.websites.get(mission,'reference'),candidate:store.websites.get(mission,'candidate'),browserConfigured:websiteBrowser.configured,busy:websiteBusy,error:websiteError};}
+function websiteSnapshot(){const mission=store.getMission();return {reference:store.websites.get(mission,'reference'),candidate:store.websites.get(mission,'candidate'),browserConfigured:websiteBrowser.configured,browserMode:websiteBrowser.mode,busy:websiteBusy,error:websiteError};}
 const previousRun=store.getRun();
 if(previousRun)operations.capture(store.getMission(),previousRun);
 operations.resetInterrupted();
