@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openStore, initialMission } from './store.ts';
+import type { GuildRun } from '../src/contracts.ts';
+
+test('operations persist, scope memory, and distinguish source review from real verification',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'appforge-ops-')),path=join(dir,'guild.sqlite');
+  let store=openStore(path,[]);
+  try{
+    const mission=store.saveMission({...initialMission,application:'Operations test',objectives:'Test records'});
+    const taskId=store.listTasks()[0].id;
+    const base:GuildRun={taskId,stage:'Blueprint',status:'approval',revision:0,retries:0,events:[{timestamp:'2026-01-01T00:00:00Z',stage:'Blueprint',kind:'completed',detail:'Implement the fixture'}]};
+    store.saveRun(undefined,base);
+    assert.equal(store.operations.snapshot().reports[0].plan,'Implement the fixture');
+    assert.equal(store.operations.snapshot().alerts.length,2);
+    store.operations.capture(mission,base);
+    assert.equal(store.operations.snapshot().alerts.length,2);
+    const note=store.operations.addLesson(mission,{title:'Operator note',body:'Unverified observation',scope:'Architecture'});
+    assert.equal(note.verified,false);
+    assert.equal(store.operations.memory(mission).length,0);
+    assert.throws(()=>store.operations.addLesson(mission,{title:'bad',body:'note',scope:'wrong'}));
+    const reviewed:GuildRun={...base,revision:1,stage:'Quill',status:'reviewed',projectReview:{digest:'a',verdict:'accept',feedback:'Model accepted'}};
+    store.saveRun(0,reviewed);
+    assert.equal(store.operations.memory(mission).length,0);
+    const failed:GuildRun={...reviewed,revision:2,projectVerification:{digest:'a',checks:[{requirementId:'test',passed:false,evidence:'Failure'}]}};
+    store.saveRun(1,failed);
+    assert.equal(store.operations.memory(mission).length,0);
+    const verified:GuildRun={...failed,revision:3,projectVerification:{digest:'b',checks:[{requirementId:'test',passed:true,evidence:'Measured result'}]}};
+    store.saveRun(2,verified);
+    assert.equal(store.operations.memory(mission).length,1);
+    assert.equal(store.operations.memory({...mission,application:'Different app'}).length,0);
+    assert.throws(()=>store.saveRun(0,{...base,revision:1}));
+    assert.equal(store.operations.snapshot().reports[0].revision,3);
+    const alert=store.operations.snapshot().alerts[0];
+    store.operations.markRead({id:alert.id});
+    const endpoint=new URL('https://example.com/webhook');
+    const first=await store.operations.deliver(alert.id,endpoint,undefined,async()=>new Response(null,{status:503}));
+    assert.equal(first.delivery,'failed');
+    assert.equal(first.httpStatus,503);
+    const second=await store.operations.deliver(alert.id,endpoint,'token',async(_url,init)=>{
+      const body=JSON.parse(String(init?.body));
+      assert.equal(body.id,alert.id);
+      assert.equal(body.repository,undefined);
+      return new Response(null,{status:204});
+    });
+    assert.equal(second.delivery,'sent');
+    assert.equal(second.attempts,2);
+    await assert.rejects(()=>store.operations.deliver(alert.id,endpoint,undefined,async()=>new Response(null,{status:204})));
+    store.close();
+    store=openStore(path,[]);
+    assert.equal(store.operations.snapshot().reports[0].revision,3);
+    assert.equal(store.operations.memory(mission).length,1);
+    assert.equal(store.operations.snapshot().alerts.find(a=>a.id===alert.id)?.read,true);
+    assert.equal(store.operations.snapshot().alerts.find(a=>a.id===alert.id)?.delivery,'sent');
+    store.operations.deleteLesson({id:note.id});
+    assert.ok(!store.operations.snapshot().lessons.some(l=>l.id===note.id));
+    store.saveMission({...mission,application:'Next mission'});
+    assert.equal(store.operations.snapshot().reports.length,1);
+    assert.equal(store.operations.memory(store.getMission()).length,0);
+  }finally{store.close();rmSync(dir,{recursive:true,force:true});}
+});
