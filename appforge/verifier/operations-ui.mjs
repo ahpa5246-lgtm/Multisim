@@ -30,7 +30,7 @@ try{
   await page.goto('http://127.0.0.1:5173');
   await page.getByText('Connected',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Blueprints & Reports',exact:true}).click();
-  await page.getByText('Implement and test the fixture',{exact:true}).waitFor();
+  await page.getByText('Implement and test the fixture',{exact:true}).first().waitFor();
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export report (JSON)'}).click();
   const download=await downloadPromise;
