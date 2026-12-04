@@ -63,6 +63,17 @@ try{
   assert.equal(snapshot.run.status,'ready');
   assert.ok(snapshot.operations.alerts.every(a=>a.read));
   assert.equal(snapshot.operations.lessons.length,0);
+  await page.getByRole('button',{name:'Website Studio',exact:true}).click();
+  await page.getByRole('button',{name:'Validate script with native engine'}).click();
+  await page.getByText(/Script syntax valid; 0 errors/).waitFor();
+  const craft=await (await fetch('http://127.0.0.1:4174/api/craft')).json();
+  assert.equal(craft.catalog.available,true);
+  assert.equal(craft.results.length,1);
+  assert.equal(craft.results[0].result.valid,true);
+  await page.reload();
+  await page.getByText('Connected',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Website Studio',exact:true}).click();
+  await page.getByText(/Script syntax valid; 0 errors/).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: real report export and approval, SQLite note persistence, search, deletion and notification acknowledgements.');
 }finally{
