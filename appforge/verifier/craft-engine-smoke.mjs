@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {nativeEngine} from '../server/craft-engine.ts';
 import {chromium} from 'playwright';
-const engine=nativeEngine();
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const root=await mkdtemp(join(tmpdir(),'craft-native-test-'));
+const engine=nativeEngine(undefined,root);
 const status=await engine.catalog();
 assert.equal(status.available,true,status.error);
 assert.ok(status.tools.length>=100);
@@ -21,5 +25,31 @@ try{
   assert.equal(same.result.layout_similarity,1);
   assert.ok(diff.result.layout_similarity<1);
   assert.ok(diff.result.perceptual_similarity<same.result.perceptual_similarity);
+  const scope='mission-a';
+  const run=(tool,input)=>engine.execute(tool,input,scope);
+  await run('core_brief_write',{question:'Fixture investigation'});
+  await run('core_plan_update',{steps:[{title:'Check',status:'todo'}]});
+  const h=await run('core_hypothesis_record',{claim:'Screens differ'});
+  await run('core_hypothesis_update',{hypothesis_id:h.result.hypothesis_id,note:'Needs test'});
+  const ev=await run('pixels',{before:a,after:b});
+  assert.ok(ev.result.nativeEvidenceId);
+  const f=await run('core_finding_record',{statement:'Images differ',evidence_ids:[ev.result.nativeEvidenceId],confidence:'derived'});
+  await run('core_finding_edit',{finding_id:f.result.finding_id,statement:'Images differ in layout',evidence_ids:[ev.result.nativeEvidenceId],confidence:'derived'});
+  await run('core_handoff_write',{text:'Check mobile next'});
+  await run('core_unknown_add',{question:'Is mobile equivalent?',domain:'website'});
+  const unknowns=await run('core_unknowns_show',{});
+  assert.ok(unknowns.result.total>=1);
+  const ledger=await run('core_evidence_show',{evidence_id:ev.result.nativeEvidenceId});
+  assert.ok(ledger.result.total>=1);
+  await run('core_evidence_groups_list',{group:'other',limit:20});
+  const journal=await run('core_journal_read',{limit:20});
+  assert.ok(journal.result.total>=1);
+  const overview=await run('core_investigation_show',{});
+  assert.equal(overview.result.brief.question,'Fixture investigation');
+  assert.equal(overview.result.handoff,'Check mobile next');
+  assert.equal(overview.result.findings.length,1);
+  const isolated=await engine.execute('core_investigation_show',{},'mission-b');
+  assert.equal(isolated.result.brief,null);
+  console.log('PASS: persistent native investigation, actual evidence IDs, journal and mission isolation.');
   console.log('PASS: original Rust binary catalog, valid/invalid script and real screenshot comparison.',status.version,status.tools.length);
-}finally{await browser.close();}
+}finally{await browser.close();await rm(root,{recursive:true,force:true});}

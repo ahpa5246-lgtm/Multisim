@@ -35,7 +35,7 @@ await mkdir(state, { recursive: true, mode: 0o700 });
 const store = openStore(join(state, 'guild.sqlite'), []);
 const operations=store.operations;
 const websiteBrowser=websiteRunner();
-const craftEngine=nativeEngine();
+const craftEngine=nativeEngine(undefined,join(state,'craft-projects'));
 let craftBusy=false;
 async function craftSnapshot(refresh=false){return {catalog:await craftEngine.catalog(refresh),results:store.craft.list(store.getMission()),busy:craftBusy};}
 let websiteBusy=false;
@@ -197,7 +197,7 @@ const server = createServer(async (request, response) => {
           const v=input as {tool?:unknown;input?:unknown;id?:unknown};
           if(request.url==='/api/craft/delete'){store.craft.remove(mission,v?.id);return send(200,await craftSnapshot());}
           craftBusy=true;
-          try{const result=await craftEngine.execute(v?.tool,v?.input);if(webScope(mission)!==webScope(store.getMission()))throw Error('Mission changed during native analysis.');store.craft.save(mission,result);}finally{craftBusy=false;}
+          try{const result=await craftEngine.execute(v?.tool,v?.input,webScope(mission));if(webScope(mission)!==webScope(store.getMission()))throw Error('Mission changed during native analysis.');store.craft.save(mission,result);}finally{craftBusy=false;}
           return send(200,await craftSnapshot());
         }
         if(isWebsite){

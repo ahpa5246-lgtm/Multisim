@@ -70,6 +70,9 @@ try{
   assert.equal(craft.catalog.available,true);
   assert.equal(craft.results.length,1);
   assert.equal(craft.results[0].result.valid,true);
+  await page.getByLabel('Investigation operation').selectOption('core_brief_write');
+  await page.getByRole('button',{name:'Run native investigation'}).click();
+  await page.getByText(/Write investigation brief · native result recorded/).waitFor();
   await page.reload();
   await page.getByText('Connected',{exact:true}).waitFor();
   await page.getByRole('button',{name:'Website Studio',exact:true}).click();
