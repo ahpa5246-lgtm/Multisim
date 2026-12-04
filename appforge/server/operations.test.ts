@@ -48,6 +48,7 @@ test('operations persist, scope memory, and distinguish source review from real 
     });
     assert.equal(second.delivery,'sent');
     assert.equal(second.attempts,2);
+    assert.deepEqual(second.history?.map(h=>h.httpStatus),[503,204]);
     await assert.rejects(()=>store.operations.deliver(alert.id,endpoint,undefined,async()=>new Response(null,{status:204})));
     store.close();
     store=openStore(path,[]);
@@ -55,6 +56,10 @@ test('operations persist, scope memory, and distinguish source review from real 
     assert.equal(store.operations.memory(mission).length,1);
     assert.equal(store.operations.snapshot().alerts.find(a=>a.id===alert.id)?.read,true);
     assert.equal(store.operations.snapshot().alerts.find(a=>a.id===alert.id)?.delivery,'sent');
+    const lesson=store.operations.snapshot().lessons.find(l=>l.verified)!;
+    store.operations.deleteLesson({id:lesson.id});
+    store.operations.capture(mission,verified);
+    assert.equal(store.operations.memory(mission).length,0);
     store.operations.deleteLesson({id:note.id});
     assert.ok(!store.operations.snapshot().lessons.some(l=>l.id===note.id));
     store.saveMission({...mission,application:'Next mission'});
