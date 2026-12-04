@@ -44,7 +44,7 @@ async function dispatchAlerts(){
   if(!autoDelivery||!webhook||deliveryActive)return;
   deliveryActive=true;
   try{
-    const pending=operations.snapshot().alerts.filter(a=>a.delivery==='pending').reverse().slice(0,5);
+    const pending=operations.pending();
     for(const alert of pending)try{await operations.deliver(alert.id,webhook,webhookToken);}catch(error){console.warn('Alert delivery skipped:',String(error));}
   }finally{deliveryActive=false;}
 }
