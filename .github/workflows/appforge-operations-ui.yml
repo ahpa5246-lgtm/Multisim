@@ -1,0 +1,26 @@
+name: AppForge operations UI
+on:
+  push:
+    branches: [appforge/experimental-development]
+    paths: ['appforge/src/**', 'appforge/server/**', 'appforge/verifier/operations-ui.mjs', '.github/workflows/appforge-operations-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: appforge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm --prefix verifier ci
+      - run: ./verifier/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - run: node verifier/operations-ui.mjs
