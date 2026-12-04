@@ -484,3 +484,22 @@ nav button[aria-current] .nav-icon { color: #ffe5af; }
   .guild-section:not(.guild-section-0) .guild-heading > div { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
   .guild-section:not(.guild-section-0) .guild-heading img { grid-row: 1; grid-column: 2; aspect-ratio: 2 / 1; }
 }
+
+/* Website Studio inherits the Guild palette and original typography. */
+.guild-section-5 .guild-heading { background: #193336; }
+.website-studio { display: grid; gap: 1rem; }
+.web-stages, .web-metrics, .web-token-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: .65rem; margin: .9rem 0; }
+.web-stages > div, .web-metrics > div, .web-token-grid > div { border: 1px solid #77614a; border-radius: 6px; padding: .7rem; background: #292b2f; min-width: 0; overflow-wrap: anywhere; }
+.web-stages small, .web-metrics small { display: block; color: #d7bd90; margin-bottom: .4rem; }
+.web-stages strong, .web-metrics strong { font-size: 1.05rem; }
+.web-capture-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; align-items: start; }
+.web-preview, .web-evidence { min-width: 0; overflow-wrap: anywhere; }
+.web-preview img, .web-thumbnail { width: 100%; height: auto; object-fit: contain; border: 1px solid #866c4f; border-radius: 6px; background: #12191e; display: block; margin: .6rem 0; image-rendering: auto; }
+.web-check { display: flex; align-items: flex-start; gap: .6rem; font-size: .9rem; }
+.web-check input { width: auto; flex: none; margin-top: .2rem; }
+.web-token { display: flex; align-items: center; gap: .4rem; margin: .4rem 0; }
+.web-token code { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.web-swatch { width: 18px; height: 18px; border-radius: 3px; border: 1px solid #a18465; flex: none; }
+.website-studio .table-wrap { overflow-x: auto; }
+.website-studio pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media(max-width: 880px){.web-capture-grid { grid-template-columns: 1fr; }}
