@@ -1,3 +1,4 @@
+import type { OperationsSnapshot } from '../server/operations.ts';
 export const roles = ['Scout', 'Blueprint', 'Spark', 'Quill'] as const;
 export type Role = typeof roles[number];
 export type AgentState = 'Idle' | 'Working' | 'Researching' | 'Testing' | 'Reviewing' | 'Success' | 'Error' | 'Waiting';
@@ -39,6 +40,7 @@ export type Inventory = {
 };
 
 export type GuildSnapshot = {
+  operations?: OperationsSnapshot;
   mission: Mission;
   tasks: Task[];
   instructions: string;
