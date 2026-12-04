@@ -16,6 +16,8 @@ import { createServer } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './store.ts';
+import { websiteRunner } from './website-runner.ts';
+import { WEBSITE_LIMIT, webScope } from './website-store.ts';
 import { geminiProvider, localModelProvider, openAIProvider } from './provider.ts';
 import { workflow } from './workflow.ts';
 
@@ -31,6 +33,10 @@ const state = process.env.APPFORGE_DATA_DIR ?? fileURLToPath(new URL('../.state/
 await mkdir(state, { recursive: true, mode: 0o700 });
 const store = openStore(join(state, 'guild.sqlite'), []);
 const operations=store.operations;
+const websiteBrowser=websiteRunner();
+let websiteBusy=false;
+let websiteError:string|undefined;
+function websiteSnapshot(){const mission=store.getMission();return {reference:store.websites.get(mission,'reference'),candidate:store.websites.get(mission,'candidate'),browserConfigured:websiteBrowser.configured,busy:websiteBusy,error:websiteError};}
 const previousRun=store.getRun();
 if(previousRun)operations.capture(store.getMission(),previousRun);
 operations.resetInterrupted();
@@ -112,15 +118,15 @@ async function startRequestedLab(){
   }catch(e){automaticBuildError=String(e);console.error('Self-Healing Lab startup blocked: '+String(e));}
 }
 
-async function readJson(request: IncomingMessage): Promise<unknown> {
+async function readJson(request: IncomingMessage, limit=65_536): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     const bytes = Buffer.from(chunk);
     size += bytes.length;
-    if (size <= 65_536) chunks.push(bytes);
+    if (size <= limit) chunks.push(bytes);
   }
-  if (size > 65_536) throw new Error('Request exceeds 64 KiB.');
+  if (size > limit) throw new Error('Request exceeds the permitted size.');
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { throw new Error('Invalid JSON.'); }
 }
@@ -162,11 +168,13 @@ const server = createServer(async (request, response) => {
         : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
       return send(200, { mission, operations:{...operations.snapshot(),webhookConfigured:Boolean(webhook),automaticDelivery:autoDelivery}, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
+    if(request.method==='GET'&&request.url==='/api/website')return send(200,websiteSnapshot());
+    const isWebsite=request.method==='POST'&&['/api/website/import','/api/website/capture','/api/website/delete'].includes(request.url??'');
     const isMission = request.method === 'PUT' && request.url === '/api/mission';
     const isRecovery=request.method==='POST'&&request.url==='/api/project/recover';
     const isRun = request.method === 'POST' && ['/api/run/advance', '/api/run/approve', '/api/run/restart', '/api/run/generate', '/api/run/publish', '/api/run/generate-application', '/api/run/build', '/api/run/build-publish', '/api/run/build-project', '/api/run/build-project-publish', '/api/run/healing-lab'].includes(request.url ?? '');
     const isOperation=request.method==='POST'&&['/api/operations/lesson','/api/operations/delete-lesson','/api/operations/read','/api/operations/deliver'].includes(request.url??'');
-    if (isMission || isRun || isRecovery || isOperation) {
+    if (isMission || isRun || isRecovery || isOperation || isWebsite) {
       const origin = request.headers.origin;
       const originUrl = origin ? URL.parse(origin) : undefined;
       if (hosted && (!origin || origin !== publicOrigin!.origin)) return send(403, { error: 'Expected the configured site origin.' });
@@ -175,7 +183,27 @@ const server = createServer(async (request, response) => {
         return send(415, { error: 'Expected application/json.' });
       }
       try {
-        const input = await readJson(request);
+        const input = await readJson(request, isWebsite&&request.url==='/api/website/import'?WEBSITE_LIMIT+4096:65_536);
+        if(isWebsite){
+          if(websiteBusy||automaticBuild||store.getRun()?.status==='working')return send(409,{error:'Finish the active operation before changing website evidence.'});
+          const mission=store.getMission();
+          if(!mission.repository||!mission.application)return send(409,{error:'Save Mission Setup first.'});
+          const v=input as {role?:unknown;study?:unknown};
+          if(v?.role!=='reference'&&v?.role!=='candidate')return send(400,{error:'Choose reference or candidate.'});
+          websiteError=undefined;
+          if(request.url==='/api/website/import')store.websites.save(mission,v.role,v.study,'imported');
+          else if(request.url==='/api/website/delete')store.websites.remove(mission,v.role);
+          else {
+            if(!websiteBrowser.configured)return send(409,{error:'Browser worker is not configured; import a local capture.'});
+            websiteBusy=true;
+            void websiteBrowser.capture(input).then(study=>{
+              if(webScope(mission)!==webScope(store.getMission()))throw Error('Mission changed during capture; result not attached.');
+              store.websites.save(mission,v.role,study,'browser');
+            }).catch(e=>{websiteError=e instanceof Error?e.message:'Capture failed.';}).finally(()=>{websiteBusy=false;});
+            return send(202,websiteSnapshot());
+          }
+          return send(200,websiteSnapshot());
+        }
         if(isOperation){
           if(request.url==='/api/operations/lesson')operations.addLesson(store.getMission(),input);
           else if(request.url==='/api/operations/delete-lesson')operations.deleteLesson(input);
