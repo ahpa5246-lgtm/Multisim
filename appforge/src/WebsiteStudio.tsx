@@ -26,8 +26,8 @@ function comparison(a:WebView,b:WebView){
 function download(study:SavedStudy){
   const url=URL.createObjectURL(new Blob([JSON.stringify(study.study,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=study.role+'-website-study.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function CaptureCard({role,record,busy,configured,act}:{role:Role;record?:SavedStudy;busy:boolean;configured:boolean;act:(path:string,data:Record<string,unknown>)=>Promise<void>}){
-  const [url,setUrl]=useState(''),[approved,setApproved]=useState(false),[states,setStates]=useState(false),[single,setSingle]=useState(false);
+function CaptureCard({role,record,busy,configured,mode,act}:{role:Role;record?:SavedStudy;busy:boolean;configured:boolean;mode?:string;act:(path:string,data:Record<string,unknown>)=>Promise<void>}){
+  const [url,setUrl]=useState(''),[approved,setApproved]=useState(false),[states,setStates]=useState(false),[single,setSingle]=useState(false),[publicJob,setPublicJob]=useState(false);
   const title=role==='reference'?'01 · Study the reference':'02 · Capture your build';
   async function importFile(file?:File){if(!file)return;if(file.size>4*1024*1024)throw Error('The capture must be smaller than 4 MiB.');await act('import',{role,study:JSON.parse(await file.text())});}
   return <Panel title={title}>
@@ -35,12 +35,13 @@ function CaptureCard({role,record,busy,configured,act}:{role:Role;record?:SavedS
     {record&&<div className="web-evidence"><strong>{record.study.target}</strong><p className="subtle">{record.source==='browser'?'Browser worker capture':'Imported capture (operator supplied)'} · {new Date(record.study.capturedAt).toLocaleString()} · {record.study.pages.length} pages</p>
       <img className="web-thumbnail" src={picture(record.study.pages[0].views[0])} alt={role+' desktop screenshot'}/>
       <div className="actions"><button onClick={()=>download(record)}>Export capture</button><button disabled={busy} onClick={()=>{if(window.confirm('Remove this capture from the current mission?'))void act('delete',{role});}}>Remove</button></div></div>}
-    <form className="stack" onSubmit={e=>{e.preventDefault();void act('capture',{role,url,approved,states,single});}}>
+    <form className="stack" onSubmit={e=>{e.preventDefault();void act('capture',{role,url,approved,states,single,publicJob});}}>
       <label>Website URL<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com" required/></label>
       <label className="web-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I own or have permission to inspect this public website.</label>
       <label className="web-check"><input type="checkbox" checked={single} onChange={e=>setSingle(e.target.checked)}/> Study only the starting page</label>
       <label className="web-check"><input type="checkbox" checked={states} onChange={e=>setStates(e.target.checked)}/> Record native disclosure controls (read-only navigation)</label>
-      <button type="submit" disabled={busy||!configured||!approved||!url.trim()}>{busy?'Working…':'Capture in browser'}</button>
+      {mode==='github'&&<label className="web-check"><input type="checkbox" checked={publicJob} onChange={e=>setPublicJob(e.target.checked)}/> I agree to a temporary public GitHub Actions job containing the public URL and screenshots (artifact retention: one day).</label>}
+      <button type="submit" disabled={busy||!configured||!approved||!url.trim()||(mode==='github'&&!publicJob)}>{busy?'Working…':'Capture in browser'}</button>
     </form>
     {!configured&&<p className="subtle">No browser worker is configured on this server. Use the local capture command below and import the resulting JSON.</p>}
     <label>Import visitor capture (.json)<input disabled={busy} type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importFile(file).catch(error=>window.alert(error instanceof Error?error.message:'Import failed.'));}}/></label>
@@ -74,7 +75,7 @@ export default function WebsiteStudio({mission,onCommand}:{mission:Mission;onCom
       <button onClick={onCommand}>Continue to Command Center</button>
       {loading&&<p role="status">Loading capture library…</p>}{data.busy&&<p role="status">Chromium is studying the website. You may switch tabs; results are saved to this mission.</p>}{(message||data.error)&&<p role="alert">{message||data.error}</p>}
     </Panel>
-    <div className="web-capture-grid"><CaptureCard role="reference" record={data.reference} configured={data.browserConfigured} busy={loading||pending||data.busy} act={act}/><CaptureCard role="candidate" record={data.candidate} configured={data.browserConfigured} busy={loading||pending||data.busy} act={act}/></div>
+    <div className="web-capture-grid"><CaptureCard role="reference" record={data.reference} configured={data.browserConfigured} mode={data.browserMode} busy={loading||pending||data.busy} act={act}/><CaptureCard role="candidate" record={data.candidate} configured={data.browserConfigured} mode={data.browserMode} busy={loading||pending||data.busy} act={act}/></div>
     {paths.length>0&&<Panel title="03 · Responsive evidence and comparison">
       <div className="fields"><label>Page<select value={selected} onChange={e=>setPath(e.target.value)}>{paths.map(p=><option key={p}>{p}</option>)}</select></label><label>Viewport<select value={width} onChange={e=>setWidth(Number(e.target.value))}><option value={1440}>Desktop · 1440 px</option><option value={768}>Tablet · 768 px</option><option value={390}>Mobile · 390 px</option></select></label></div>
       <div className="web-capture-grid">{[['Reference',a],['Candidate',b]].map(([name,view])=><div key={String(name)} className="web-preview"><h3>{String(name)}</h3>{view?<img src={picture(view as WebView)} alt={String(name)+' at '+width+' px'}/>:<p>Missing page or capture at this width.</p>}</div>)}</div>
