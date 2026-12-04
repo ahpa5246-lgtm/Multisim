@@ -37,7 +37,7 @@ export function openOperations(db:DatabaseSync){
     const old=get<Report>('ops_reports',run.taskId);
     const specialistPlan=run.agentStages?.filter(s=>s.role==='Blueprint'&&s.verdict==='accept').map(s=>s.level+' — '+s.output).join('\n\n');
     const generatedPaths=new Set((run.projectCandidate?.files??run.sparkCheckpoint?.files??[]).map(f=>f.path));
-    const report:Report={id:run.taskId,repository,application,updatedAt:run.events.at(-1)?.timestamp??new Date().toISOString(),revision:run.revision,stage:run.stage,status:run.status,plan:limit(specialistPlan||run.events.findLast(e=>e.stage==='Blueprint'&&e.kind==='completed')?.detail,16000),architecture:limit(run.sparkCheckpoint?.architecture,12000),files:run.sparkCheckpoint?.plan?.files.map(f=>({path:f.path,purpose:f.purpose,state:generatedPaths.has(f.path)?'generated':'pending'}))??run.projectCandidate?.files.map(f=>({path:f.path,purpose:'Generated source',state:'generated'}))??[],checks,events:run.events.slice(-80).map(e=>({stage:e.stage,kind:e.kind,timestamp:e.timestamp,detail:limit(e.detail,4000)})),agreement:limit(run.artifact?.markdown,24000),publication:run.projectPublication?.url??run.applicationArtifact?.publication?.url??run.artifact?.publication?.url??'',diagnostic:limit(run.projectDiagnostic?.status?run.projectDiagnostic.status+' — '+run.projectDiagnostic.detail:undefined,4000)};
+    const report:Report={id:run.taskId,repository,application,updatedAt:run.events.at(-1)?.timestamp??new Date().toISOString(),revision:run.revision,stage:run.stage,status:run.status,plan:limit(specialistPlan||run.events.findLast(e=>e.stage==='Blueprint'&&e.kind==='completed')?.detail,16000),architecture:limit(run.sparkCheckpoint?.architecture,12000),files:run.sparkCheckpoint?.plan?.files.map(f=>({path:f.path,purpose:f.purpose,state:generatedPaths.has(f.path)?'generated' as const:'pending' as const}))??run.projectCandidate?.files.map(f=>({path:f.path,purpose:'Generated source',state:'generated' as const}))??[],checks,events:run.events.slice(-80).map(e=>({stage:e.stage,kind:e.kind,timestamp:e.timestamp,detail:limit(e.detail,4000)})),agreement:limit(run.artifact?.markdown,24000),publication:run.projectPublication?.url??run.applicationArtifact?.publication?.url??run.artifact?.publication?.url??'',diagnostic:limit(run.projectDiagnostic?.status?run.projectDiagnostic.status+' — '+run.projectDiagnostic.detail:undefined,4000)};
     // Preserve the previous execution when a restart clears its event history.
     if(old?.events.length&&!run.events.length)put('ops_reports',{...old,id:old.id+':archive:'+old.revision});
     put('ops_reports',report);
@@ -108,7 +108,7 @@ export function openOperations(db:DatabaseSync){
     }catch{result={...attempt,delivery:'failed',deliveryTime:new Date().toISOString()};}
     // Preserve a read acknowledgement made during the network request.
     result.read=get<Alert>('ops_alerts',id)?.read??result.read;
-    result.history=[...(a.history??[]),{time:result.deliveryTime!,status:result.delivery==='sent'?'sent':'failed',httpStatus:result.httpStatus}].slice(-20);
+    result.history=[...(a.history??[]),{time:result.deliveryTime!,status:result.delivery==='sent'?'sent' as const:'failed' as const,httpStatus:result.httpStatus}].slice(-20);
     put('ops_alerts',result);return result;
   }
   function pending(){return db.prepare("SELECT data FROM ops_alerts WHERE json_extract(data,'$.delivery')='pending' ORDER BY rowid ASC LIMIT 5").all().map(row=>parse<Alert>(row as {data:unknown}));}
