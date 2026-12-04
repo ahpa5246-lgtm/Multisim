@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { openOperations } from './operations.ts';
 import { roles, taskStatuses } from '../src/contracts.ts';
 import type { AgentPreference, GuildRun, Mission, Role, Task } from '../src/contracts.ts';
 
@@ -125,7 +126,9 @@ export function openStore(path: string, tasks: readonly Task[]) {
     db.close();
     throw error;
   }
+  const operations = openOperations(db);
   return {
+    operations,
     getMission(): Mission {
       return JSON.parse(String(db.prepare('SELECT data FROM mission WHERE id = 1').get()?.data)) as Mission;
     },
@@ -167,11 +170,16 @@ export function openStore(path: string, tasks: readonly Task[]) {
     saveRun(expected: number | undefined, run: GuildRun): void {
       if (run.revision !== (expected ?? -1) + 1) throw new Error('Invalid run revision.');
       const data = JSON.stringify(run);
-      const result = expected === undefined
-        ? db.prepare('INSERT OR IGNORE INTO guild_run VALUES (1, ?, ?)').run(run.revision, data)
-        : db.prepare('UPDATE guild_run SET revision = ?, data = ? WHERE id = 1 AND revision = ?')
-            .run(run.revision, data, expected);
-      if (result.changes !== 1) throw new Error('Run changed. Reload before retrying.');
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = expected === undefined
+          ? db.prepare('INSERT OR IGNORE INTO guild_run VALUES (1, ?, ?)').run(run.revision, data)
+          : db.prepare('UPDATE guild_run SET revision = ?, data = ? WHERE id = 1 AND revision = ?')
+              .run(run.revision, data, expected);
+        if (result.changes !== 1) throw new Error('Run changed. Reload before retrying.');
+        operations.capture(this.getMission(), run);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
     close() { db.close(); },
   };
