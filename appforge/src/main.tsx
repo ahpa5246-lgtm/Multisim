@@ -16,12 +16,13 @@ import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import { WorkbenchPreview } from './WorkbenchPreview.tsx';
 import { OperationalReports, MemoryVault, CourierAlerts } from './OperationsPanels.tsx';
+import WebsiteStudio from './WebsiteStudio.tsx';
 import type { OperationsSnapshot } from '../server/operations.ts';
 import './style.css';
 
-const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
+const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts', 'Website Studio'] as const;
 type Section = typeof sections[number];
-const icons = ['◇', '⚙', '▤', '▣', '✉'];
+const icons = ['◇', '⚙', '▤', '▣', '✉', '◈'];
 const titles: Record<Role, string> = { Scout: 'Researcher', Blueprint: 'Architect', Spark: 'Developer', Quill: 'Auditor' };
 const portraits: Record<Role, string> = {
   Scout: scoutArt, Blueprint: blueprintArt, Spark: sparkArt, Quill: quillArt,
@@ -31,6 +32,7 @@ const sectionArt: Partial<Record<Section, string>> = {
   'Blueprints & Reports': blueprintsArt,
   'Memory Vault': memoryArt,
   'Courier & Alerts': courierArt,
+  'Website Studio': blueprintsArt,
 };
 const BackgroundCubesGrid = lazy(() => import('./components/ui/background-cubes-grid.tsx'));
 
@@ -512,6 +514,7 @@ function App() {
     {data && section === 'Blueprints & Reports' && <><OperationalReports data={data} approve={async()=>{if(!data.run)throw Error('No plan.');await act('approve',data.run.taskId);}}/><Reports data={data} /></>}
     {data && section === 'Memory Vault' && <MemoryVault data={data} act={operation} />}
     {data && section === 'Courier & Alerts' && <CourierAlerts data={data} act={operation} refresh={()=>setAttempt(v=>v+1)} />}
+    {data && section === 'Website Studio' && <WebsiteStudio mission={data.mission} onCommand={()=>setSection('Command Center')}/>}
   </div>;
 
   return <div className="shell">
