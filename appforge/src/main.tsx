@@ -15,6 +15,8 @@ import { createRoot } from 'react-dom/client';
 import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import { WorkbenchPreview } from './WorkbenchPreview.tsx';
+import { OperationalReports, MemoryVault, CourierAlerts } from './OperationsPanels.tsx';
+import type { OperationsSnapshot } from '../server/operations.ts';
 import './style.css';
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts'] as const;
@@ -399,20 +401,6 @@ function Reports({ data }: { data: GuildSnapshot }) {
   </div>;
 }
 
-function Memory() {
-  return <Panel title="Verified lessons"><p>Memory integration is pending. Architecture and implementation lessons will appear here after independent verification.</p>
-    <div className="fields"><label>Scope<select disabled><option>All scopes</option><option>Architecture</option><option>Implementation</option></select></label>
-    <label>Search<input disabled type="search" /></label></div>
-  </Panel>;
-}
-
-function Courier() {
-  return <Panel title="Delivery history"><p>No webhook deliveries recorded. Optional n8n integration is pending.</p>
-    <div className="table-wrap"><table><thead><tr><th>Event</th><th>Delivery time</th><th>HTTP status</th></tr></thead>
-    <tbody><tr><td colSpan={3}>No deliveries</td></tr></tbody></table></div>
-  </Panel>;
-}
-
 const sectionEase = [0.22, 0.61, 0.36, 1] as const;
 
 function SectionView({ children }: { children: ReactNode }) {
@@ -466,10 +454,10 @@ function App() {
   }
 
   useEffect(() => {
-    if (!advancing && !data?.automaticBuild && data?.run?.status !== 'working') return;
+    if (!advancing && !data?.automaticBuild && data?.run?.status !== 'working' && section !== 'Courier & Alerts') return;
     const timer = window.setTimeout(() => setAttempt(value => value + 1), 2000);
     return () => window.clearTimeout(timer);
-  }, [advancing, data, attempt]);
+  }, [advancing, data, attempt, section]);
 
   async function act(action: string, taskId: string) {
     setAdvancing(true);
@@ -490,9 +478,17 @@ function App() {
       }
       const run = await response.json() as GuildRun;
       setData(current => current && { ...current, run });
+      setAttempt(value => value + 1);
     } finally { setAdvancing(false); }
   }
 
+  async function operation(action:string,input:Record<string,unknown>){
+    const response=await fetch('/api/operations/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+    if(!response.ok){const body=await response.json().catch(()=>({}));throw Error(body.error??'Operation failed.');}
+    const operations=await response.json() as OperationsSnapshot;
+    setData(current=>current&&({...current,operations}));
+    setAttempt(v=>v+1);
+  }
   async function recoverDraft(){
     const branch=window.prompt('Paste the existing AppForge draft branch name (appforge/drafts/...)');
     if(!branch)return;
@@ -513,9 +509,9 @@ function App() {
     </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
     {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
-    {data && section === 'Blueprints & Reports' && <Reports data={data} />}
-    {data && section === 'Memory Vault' && <Memory />}
-    {data && section === 'Courier & Alerts' && <Courier />}
+    {data && section === 'Blueprints & Reports' && <><OperationalReports data={data} approve={async()=>{if(!data.run)throw Error('No plan.');await act('approve',data.run.taskId);}}/><Reports data={data} /></>}
+    {data && section === 'Memory Vault' && <MemoryVault data={data} act={operation} />}
+    {data && section === 'Courier & Alerts' && <CourierAlerts data={data} act={operation} refresh={()=>setAttempt(v=>v+1)} />}
   </div>;
 
   return <div className="shell">
@@ -528,7 +524,7 @@ function App() {
             ? <span className="nav-indicator" aria-hidden="true" />
             : <motion.span className="nav-indicator" layoutId="guild-nav-indicator" aria-hidden="true"
                 transition={{ duration: .25, ease: sectionEase }} />)}
-          <span className="nav-icon" aria-hidden="true">{icons[index]}</span><span className="nav-label">{name}</span>
+          <span className="nav-icon" aria-hidden="true">{icons[index]}</span><span className="nav-label">{name}{name==='Courier & Alerts'&&Boolean(data?.operations?.alerts.some(a=>!a.read))&&<strong aria-label="Unread alerts"> ({data?.operations?.alerts.filter(a=>!a.read).length})</strong>}</span>
         </button>)}</nav>
       <div className="local"><span className={data ? 'online' : ''} />{data ? 'Connected' : 'Connecting'}</div>
     </aside>
