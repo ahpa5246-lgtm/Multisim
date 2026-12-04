@@ -102,3 +102,16 @@ uses provider-reported token counts and does not send reference image bytes
 to this text adapter. Published research links and excerpts are still
 included in agent inputs. The endpoint cannot be entered or changed by a
 mission.
+
+
+## Operational tabs
+
+- **Blueprints & Reports:** live persisted execution report, plan approval, file manifest/progress, independent acceptance results, diagnostic details, agreement, publication link, and JSON export. Changing missions preserves historical reports. Restarting a run archives the preceding report.
+- **Memory Vault:** scoped lessons stored in SQLite. Independently passing acceptance checks produce verified evidence entries identified by artifact digest. Verified evidence is injected as untrusted context into later calls for the same repository and application. Manual operator notes can be created, searched, filtered and deleted, but are not automatically promoted to verified evidence. Deleting verified memory suppresses recreation of that entry.
+- **Courier & Alerts:** local notifications generated from persisted workflow transitions and events, unread counts, acknowledgement, optional manual or automatic HTTPS webhook delivery, HTTP response status, retry, and attempt history. An interrupted delivery is marked failed (remote outcome unknown); retries carry the same idempotency key. The receiving workflow should deduplicate that key.
+
+All three tabs use the same SQLite database as the mission. The dashboard currently returns up to 100 recent reports, 500 lessons, and 500 alerts; automatic dispatch also processes older pending alerts directly from the database. Reports are summaries, not full source backups. For a hosted deployment, attach a persistent disk and configure `APPFORGE_DATA_DIR` to retain data across redeployments.
+
+External delivery is opt-in. In Render or your local server environment set `APPFORGE_WEBHOOK_URL` to your own HTTPS webhook endpoint (for example an n8n production webhook), optionally `APPFORGE_WEBHOOK_TOKEN` for Bearer authorization, and `APPFORGE_WEBHOOK_AUTO=true` for automatic delivery. Without the URL, local notifications still work. The server sends only the event ID, event label, generic summary and timestamp; project source, credentials and full model responses are not sent. Do not put credentials in mission settings. HTTP success indicates receiver acceptance, not proof that a downstream email or chat notification was delivered. Failed requests can be retried manually.
+
+Run `npm test` and `npm run build` for server and compile checks. For actual browser acceptance, from the appforge directory run `npm --prefix verifier ci`, `./verifier/node_modules/.bin/playwright install --with-deps --only-shell chromium`, then `node verifier/operations-ui.mjs` (ports 4174 and 5173 must be free). The browser test uses a temporary SQLite database and no paid provider or external webhook.
