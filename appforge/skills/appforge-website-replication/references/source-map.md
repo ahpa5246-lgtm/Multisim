@@ -7,6 +7,9 @@ This AppForge skill is an independent workflow package. It is inspired by the pu
 - Product overview: https://craft.wiki/apps/craft-anything/overview/
 - Getting started: https://craft.wiki/apps/craft-anything/getting-started/
 - Workflows: https://craft.wiki/apps/craft-anything/workflows/
+- Connect an AI assistant (MCP): https://craft.wiki/apps/connect-ai/overview/
+- Troubleshooting: https://craft.wiki/apps/craft-anything/troubleshooting/
+- Install and update: https://craft.wiki/apps/craft-anything/install-update/
 - Official tool inventory: https://github.com/storytold/craft-anything/blob/main/docs/tools.md
 - Official source repository: https://github.com/storytold/craft-anything
 - Product and release information: https://www.getartcraft.com/apps/craft-anything

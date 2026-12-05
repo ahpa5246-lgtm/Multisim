@@ -40,6 +40,25 @@ If the target URL is missing, ask for it. If permission to inspect is unclear, a
 7. **Use tools honestly.** Discover the actual tools available in this session. Tool names in a reference catalogue are not proof that the current agent can call them.
 8. **Ask before consequential actions.** Do not publish, deploy, purchase, create external accounts, send messages, delete data, or run destructive commands without explicit approval.
 
+## Autonomy, approvals, and resumability
+
+Use an Auto-style default for low-risk, reversible work inside the selected project: inspect, plan, edit project files, run the project's existing checks, and refine without asking about every small implementation choice. State the choices you made.
+
+Pause and ask before:
+- Installing or upgrading dependencies or browser binaries.
+- Running commands with effects beyond the selected project.
+- Reading or writing files outside the selected project.
+- Signing in, handling credentials, submitting forms, or contacting external services.
+- Deleting data, changing system settings, pushing commits, merging, publishing, or deploying.
+
+If a choice is minor and reversible, choose a sensible default and record it. If it changes scope, cost, privacy, or architecture materially, ask one concise question.
+
+Maintain a project-local progress file named APPFORGE-REPLICATION-PROGRESS.md. Record the current phase, scope, completed work, evidence locations, tests run, unresolved questions, and the next concrete action. Save a checkpoint after Study, Blueprint, Build, and each Check/Refine cycle. On resume, read this file and inspect the repository status before continuing; do not repeat completed work blindly.
+
+Default refinement budget: perform at least two meaningful comparison-and-fix cycles after the first working build. Continue while P0/P1 gaps remain. Stop when the agreed acceptance threshold is reached, the remaining gaps are minor and documented, or the user-defined time/iteration budget is exhausted. Never manufacture a likeness score or declare Ready solely because the budget ended.
+
+Do not publish or deploy automatically. A Ready project means it has passed the agreed local checks and is ready for the user to review; external release requires separate approval.
+
 ## Required workflow
 
 ### 0. Capability preflight

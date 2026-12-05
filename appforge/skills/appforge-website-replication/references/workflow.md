@@ -118,6 +118,28 @@ For every control, write:
 
 Break the work into ordered milestones. Each milestone should have an observable completion condition. Example: shared shell; homepage; secondary routes; interactions; responsive polish; verification.
 
+## Build autonomy and checkpoints
+
+### Auto-style decisions
+
+Proceed independently on reversible implementation choices inside the selected project. Choose a conventional stack when none is specified, reuse existing dependencies, and explain material choices in the progress file. Ask before installing new packages, changing files outside the project, signing in, submitting data, or taking external/destructive actions.
+
+### Progress and resume
+
+Keep APPFORGE-REPLICATION-PROGRESS.md at the project root. Update it after every phase and each verification cycle with:
+- Current phase and completion state.
+- Routes and viewports covered.
+- Evidence file paths and tool result identifiers.
+- Files changed and commands executed.
+- Passing and failing checks.
+- Open unknowns, blockers, and next action.
+
+When resuming, read the progress file, inspect version-control status, and verify the last claimed state before continuing. Preserve reference captures and avoid repeating completed work.
+
+### Refinement budget
+
+Perform at least two genuine visual/functional comparison cycles after the first working build. Continue until no P0/P1 issue remains or the agreed refinement budget is reached. If the budget is exhausted, report the remaining issues and ask whether to continue; do not label an unfinished result Ready.
+
 ## Phase C — Build
 
 1. Inspect existing code and preserve the user's stack and conventions.
