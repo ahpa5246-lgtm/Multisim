@@ -206,6 +206,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
       <div><p className="eyebrow">Active project</p><h2>{data.mission.application || "Set up a mission"}</h2><p>{data.mission.objectives}</p></div>
       {data.mission.repository && <div className="brief-details"><span>Target repository</span><a href={data.mission.repository}>{data.mission.repository}</a></div>}
     </div>
+    {!data.persistentStorageConfigured && <p className="subtle" role="status">Durable storage is not confirmed for this deployment. If this service uses Render's temporary filesystem, saved missions, evidence and memory may be lost after a restart or redeploy. Attach a persistent disk and configure APPFORGE_DATA_DIR plus APPFORGE_PERSISTENT_STORAGE=true to mark durable storage as enabled.</p>}
     <h2 className="section-heading">Guild roster</h2>
     <div className="agents">{roles.map(role => <AgentCard key={role} role={role}
       status={runningRole === role ? run?.status === 'working' ? working[role]
@@ -287,7 +288,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
         <p className="subtle">Previous events are retained for history. A new attempt adds a started event with its requested model.</p>
         <dl><dt>Reported input / output tokens</dt><dd>{usage.length
           ? `${usage.reduce((sum, item) => sum + item.input, 0)} / ${usage.reduce((sum, item) => sum + item.output, 0)}`
-          : 'Unavailable'}</dd><dt>API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>{run?.retries ?? 'No run'}</dd><dt>Docker execution</dt><dd>Pending integration</dd><dt>Live CI</dt><dd>Pending integration</dd></dl>
+          : 'Unavailable'}</dd><dt>API cost</dt><dd>Unavailable</dd><dt>Retries</dt><dd>{run?.retries ?? 'No run'}</dd><dt>Project verifier</dt><dd>{data.projectPublishingConfigured ? 'Configured' : 'Not configured'}</dd><dt>Application verifier</dt><dd>{data.applicationPublishingConfigured ? 'Configured' : 'Not configured'}</dd></dl>
         {run?.events.length ? <ol>{run.events.map((event, index) => <li key={index}>
           <details open={event.kind === 'completed' || event.kind === 'failed' || index === run.events.length-1}>
             <summary>{event.stage} · {event.kind}</summary>
@@ -299,7 +300,7 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
   </>;
 }
 
-function Setup({ mission, instructions, save }: { mission: Mission; instructions: string; save: (m: Mission) => Promise<Mission> }) {
+function Setup({ mission, instructions, save, providerConfigured }: { mission: Mission; instructions: string; save: (m: Mission) => Promise<Mission>; providerConfigured?: boolean }) {
   const [draft, setDraft] = useState(mission);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -323,6 +324,7 @@ function Setup({ mission, instructions, save }: { mission: Mission; instructions
       <label>Objectives (optional)<textarea value={draft.objectives} onChange={e => setDraft({ ...draft, objectives: e.target.value })} /></label>
       <p className="subtle">For targeted repository discovery, add one <code>component: search terms</code> line per capability in Objectives.</p>
       <p className="subtle">Use OpenAI, Gemini, or Local. Configure the matching provider on the AppForge server.</p>
+      <p role="status" className="subtle">{providerConfigured ? 'Selected AI provider is configured.' : 'No selected AI provider is configured on this server. Saving a mission will not enable AI generation until a provider is connected.'}</p>
     </Panel>
     <Panel title="Execution settings">
       <div className="fields">{numbers.map(([key, label, max]) => <label key={key}>{label}
@@ -508,7 +510,7 @@ function App() {
       <AnimatedPlate artwork={illustration} />
     </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
-    {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
+    {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} providerConfigured={data.providerConfigured} />}
     {data && section === 'Blueprints & Reports' && <><OperationalReports data={data} approve={async()=>{if(!data.run)throw Error('No plan.');await act('approve',data.run.taskId);}}/><Reports data={data} /></>}
     {data && section === 'Memory Vault' && <MemoryVault data={data} act={operation} />}
     {data && section === 'Courier & Alerts' && <CourierAlerts data={data} act={operation} refresh={()=>setAttempt(v=>v+1)} />}

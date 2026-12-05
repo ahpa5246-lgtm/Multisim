@@ -43,7 +43,7 @@ Without Craft Anything, use the agent's native browser tools or the included Pla
 ## Package contents
 
 - SKILL.md — activation metadata and core workflow.
-- references/ — detailed operating manuals, tool mapping, safety rules, QA and report templates.
+- references/ — detailed operating manuals, the full upstream 311-tool index, tool mapping, safety rules, QA and report templates.
 - scripts/audit-site.mjs — optional read-only Playwright audit for one authorized public page.
 
 ## Important limits

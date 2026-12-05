@@ -42,7 +42,7 @@ function download(study:SavedStudy){
   const url=URL.createObjectURL(new Blob([JSON.stringify(study.study,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=study.role+'-website-study.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function CaptureCard({role,record,busy,configured,mode,act}:{role:Role;record?:SavedStudy;busy:boolean;configured:boolean;mode?:string;act:(path:string,data:Record<string,unknown>)=>Promise<void>}){
-  const [url,setUrl]=useState(''),[approved,setApproved]=useState(false),[states,setStates]=useState(false),[single,setSingle]=useState(false),[publicJob,setPublicJob]=useState(false);
+  const [url,setUrl]=useState(''),[assetOrigins,setAssetOrigins]=useState(''),[approved,setApproved]=useState(false),[states,setStates]=useState(false),[single,setSingle]=useState(false),[publicJob,setPublicJob]=useState(false);
   const title=role==='reference'?'01 · Study the reference':'02 · Capture your build';
   async function importFile(file?:File){if(!file)return;if(file.size>4*1024*1024)throw Error('The capture must be smaller than 4 MiB.');await act('import',{role,study:JSON.parse(await file.text())});}
   return <Panel title={title}>
@@ -50,12 +50,14 @@ function CaptureCard({role,record,busy,configured,mode,act}:{role:Role;record?:S
     {record&&<div className="web-evidence"><strong>{record.study.target}</strong><p className="subtle">{record.source==='browser'?'Browser worker capture':'Imported capture (operator supplied)'} · {new Date(record.study.capturedAt).toLocaleString()} · {record.study.pages.length} pages</p>
       <img className="web-thumbnail" src={picture(record.study.pages[0].views[0])} alt={role+' desktop screenshot'}/>
       <div className="actions"><button onClick={()=>download(record)}>Export capture</button><button disabled={busy} onClick={()=>{if(window.confirm('Remove this capture from the current mission?'))void act('delete',{role});}}>Remove</button></div></div>}
-    <form className="stack" onSubmit={e=>{e.preventDefault();void act('capture',{role,url,approved,states,single,publicJob});}}>
+    <form className="stack" onSubmit={e=>{e.preventDefault();void act('capture',{role,url,additionalOrigins:assetOrigins.split(/[,\s]+/).map(x=>x.trim()).filter(Boolean),approved,states,single,publicJob});}}>
       <label>Website URL<input type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://example.com" required/></label>
+      <label>Allowed asset origins (optional)<textarea rows={2} value={assetOrigins} onChange={e=>setAssetOrigins(e.target.value)} placeholder="https://cdn.example.com, https://fonts.googleapis.com"/></label>
+      <p className="subtle">Use this for images, fonts or styles hosted on a separate domain. Only HTTPS origins you approve are loaded; other cross-origin requests remain blocked.</p>
       <label className="web-check"><input type="checkbox" checked={approved} onChange={e=>setApproved(e.target.checked)}/> I own or have permission to inspect this public website.</label>
       <label className="web-check"><input type="checkbox" checked={single} onChange={e=>setSingle(e.target.checked)}/> Study only the starting page</label>
       <label className="web-check"><input type="checkbox" checked={states} onChange={e=>setStates(e.target.checked)}/> Record native disclosure controls (read-only navigation)</label>
-      {mode==='github'&&<label className="web-check"><input type="checkbox" checked={publicJob} onChange={e=>setPublicJob(e.target.checked)}/> I agree to a temporary public GitHub Actions job containing the public URL and screenshots (artifact retention: one day).</label>}
+      {mode==='github'&&<label className="web-check"><input type="checkbox" checked={publicJob} onChange={e=>setPublicJob(e.target.checked)}/> I agree to a temporary public GitHub Actions job containing the URL, allowed asset origins and screenshots (artifact retention: one day).</label>}
       <button type="submit" disabled={busy||!configured||!approved||!url.trim()||(mode==='github'&&!publicJob)}>{busy?'Working…':'Capture in browser'}</button>
     </form>
     {!configured&&<p className="subtle">No browser worker is configured on this server. Use the local capture command below and import the resulting JSON.</p>}
@@ -86,7 +88,7 @@ function SkillDownloadPanel(){
       <button type="button" onClick={()=>window.location.assign('/downloads/appforge-website-replication-skill.zip')}>Download Agent Skill · ZIP</button>
       <button type="button" onClick={()=>void copyPrompt()}>{copied?'Starter prompt copied':'Copy starter prompt'}</button>
     </div>
-    <p className="subtle">No AppForge API key required. The AI agent must already have a model, browser access, and permission to edit project files. Craft Anything CLI/MCP is optional.</p>
+    <p className="subtle">No AppForge API key is needed for this downloadable skill. The external AI agent must already have a model, browser access and project-file permissions. This ZIP does not configure an AI provider inside the hosted AppForge server; Craft Anything CLI/MCP is optional.</p>
     {copyError&&<p role="status">{copyError}</p>}
   </Panel>;
 }

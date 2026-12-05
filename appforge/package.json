@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "api": "node server/index.ts",
-    "build": "npm test && tsc --noEmit && vite build",
+    "build": "npm test && tsc --noEmit && node --check skills/appforge-website-replication/scripts/audit-site.mjs && vite build",
     "test": "node --test server/*.test.ts",
     "prebuild": "if [ \"$RENDER\" = true ]; then bash scripts/install-craft-engine.sh || echo 'Native engine unavailable; hosted browser tools remain available'; fi",
     "craft:install": "bash scripts/install-craft-engine.sh",

@@ -38,7 +38,7 @@ async function collect(directory: string): Promise<string[]> {
 
 export async function createSkillArchive(): Promise<Buffer> {
   const paths = (await collect(root)).sort();
-  const required = ['SKILL.md', 'README.md', 'references/tool-catalog.md'];
+  const required = ['SKILL.md', 'README.md', 'ATTRIBUTION.md', 'LICENSE-Craft-Anything-MIT', 'references/tool-catalog.md', 'references/upstream-tool-index.md'];
   for (const name of required) {
     if (!paths.some(path => relative(root, path).split(sep).join('/') === name)) {
       throw Error('Skill package is incomplete: ' + name);

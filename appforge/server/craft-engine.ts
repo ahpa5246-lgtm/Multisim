@@ -49,7 +49,9 @@ export function toolInput(tool:unknown,input:unknown){
       core_evidence_show:['operation','evidence_id','detail'],core_evidence_groups_list:['group','offset','limit'],core_journal_read:['kind','tool','offset','limit','day']
     };
     if(Object.keys(v).some(k=>!keys[tool as InvestigationId].includes(k)))throw Error('Unsupported investigation input field.');
-    if(v.day!==undefined&&(typeof v.day!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v.day)))throw Error('Journal day must be YYYY-MM-DD.');
+    const day=v.day;
+    const validDay=typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T00:00:00.000Z'))&&new Date(day+'T00:00:00.000Z').toISOString().slice(0,10)===day;
+    if(day!==undefined&&!validDay)throw Error('Journal day must be a real YYYY-MM-DD date.');
     if(v.limit!==undefined&&(!Number.isInteger(v.limit)||Number(v.limit)<1||Number(v.limit)>50))throw Error('Limit must be 1–50.');
     if(v.detail==='complete'&&!v.evidence_id)throw Error('Complete evidence requires a specific evidence ID.');
     return {command:tool.replaceAll('_','-'),params:v,tool:tool as InvestigationId};

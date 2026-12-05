@@ -182,7 +182,7 @@ const server = createServer(async (request, response) => {
       const selected = mission.provider.toLowerCase();
       const providerConfigured = selected === 'openai' ? Boolean(apiKey)
         : selected === 'gemini' ? Boolean(geminiKey) : selected === 'local' && Boolean(localModel);
-      return send(200, { mission, operations:{...operations.snapshot(),webhookConfigured:Boolean(webhook),automaticDelivery:autoDelivery}, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
+      return send(200, { mission, operations:{...operations.snapshot(),webhookConfigured:Boolean(webhook),automaticDelivery:autoDelivery}, tasks: store.listTasks(), instructions, run: store.getRun(), providerConfigured, githubConfigured: Boolean(githubToken), automaticBuild, automaticBuildError, applicationPublishingConfigured: Boolean(release), projectPublishingConfigured: Boolean(projectRelease), persistentStorageConfigured: !hosted || Boolean(process.env.APPFORGE_DATA_DIR?.trim() && process.env.APPFORGE_PERSISTENT_STORAGE === 'true'), healingLab:lab, healingLabConfigured:Boolean(githubToken&&process.env.APPFORGE_DIAGNOSTICS_REPOSITORY&&(apiKey||geminiKey)) });
     }
     if(request.method==='GET'&&request.url==='/api/website')return send(200,websiteSnapshot());
     if(request.method==='GET'&&['/api/craft','/api/craft?refresh=1'].includes(request.url??''))return send(200,await craftSnapshot(request.url?.includes('refresh=1')));

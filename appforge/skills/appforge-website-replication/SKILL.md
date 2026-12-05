@@ -156,3 +156,4 @@ Load only the references needed for the current step:
 - Agent setup and no-key workflow: references/agent-setup.md
 - Acceptance report template: references/report-template.md
 - Official source map and attribution: references/source-map.md
+- Full upstream 311-tool index: references/upstream-tool-index.md

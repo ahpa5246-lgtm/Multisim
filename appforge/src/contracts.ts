@@ -46,6 +46,7 @@ export type GuildSnapshot = {
   instructions: string;
   run?: GuildRun;
   providerConfigured?: boolean;
+  persistentStorageConfigured?: boolean;
   githubConfigured?: boolean;
   automaticBuild?: boolean;
   applicationPublishingConfigured?: boolean;

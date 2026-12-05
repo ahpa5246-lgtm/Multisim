@@ -47,9 +47,9 @@ The exact configuration file and command location vary by operating system and a
 Use the agent's native browser and coding tools. If Playwright is already installed, the optional script can capture a read-only audit:
 
 ~~~sh
-node scripts/audit-site.mjs https://example.com ./reference-study
+node scripts/audit-site.mjs https://example.com ./reference-study --allow-origin=https://cdn.example.com
 ~~~
 
-The script requires Playwright to be installed in the environment. Do not install packages or browser binaries without user approval. The script captures one page at three widths; run it for each authorized route and keep each output in a separate directory.
+The script requires Playwright to be installed in the environment. Do not install packages or browser binaries without user approval. It captures one page at three widths, records first-fold and full-page screenshots, and blocks cross-origin resources by default. Add only explicitly approved public HTTPS asset origins with --allow-origin; each origin is DNS-checked and pinned. Run it for each authorized route and keep each output in a separate directory.
 
 If there is no browser automation, ask the user to provide screenshots or connect a browser tool. Do not infer invisible states from a single screenshot.

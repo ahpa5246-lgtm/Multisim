@@ -20,7 +20,7 @@ craft-anything-cli mcp
 
 Use craft-anything-cli mcp --all-tools only when the agent needs the full catalogue and the user accepts the broader tool surface. Prefer the smallest tool set needed for the task. The MCP server runs on the user's computer; a remote AppForge web page does not automatically gain access to that local computer.
 
-The upstream tool reference currently documents 17 toolsets: Essentials, Programs/native code, Apple apps, File formats, .NET apps, Android apps, Java programs, Connected phone/ADB, Websites/browser, Electron and JavaScript, Running programs/runtime, Frida instrumentation, Comparing and rebuilding, Databases, Projects, Engines and settings, and Building. The exact inventory varies by release. The complete current reference is maintained at:
+The upstream generated reference currently lists **311 engine tools across 17 toolsets**: Essentials, Programs/native code, Apple apps, File formats, .NET apps, Android apps, Java programs, Connected phone/ADB, Websites/browser, Electron and JavaScript, Running programs/runtime, Frida instrumentation, Comparing and rebuilding, Databases, Projects, Engines and settings, and Building. This is the upstream catalogue, not a claim that AppForge exposes all 311 remotely. The exact inventory varies by release. The complete current reference is maintained at:
 https://github.com/storytold/craft-anything/blob/main/docs/tools.md
 
 ## Website/browser toolset
@@ -92,3 +92,10 @@ Clean room is an inspection boundary, not a sandbox for the coding agent. The co
 5. If a tool is unavailable, use the agent's browser/Playwright fallback or report the gap.
 6. Do not claim that all upstream tools are available merely because the full upstream catalogue is linked here.
 7. Do not call unrelated binary, Android, phone, Frida, or database tools for a normal website rebuild.
+
+
+## AppForge hosted integration boundary
+
+The AppForge website can display the installed upstream catalogue, but its hosted server deliberately uses a much smaller allowlist: screenshot comparison, walkthrough-script validation, and selected investigation/evidence operations. In the current implementation, 15 native tool IDs are callable by the hosted server; the remaining tools are marked local/platform-dependent and require a compatible local Craft Anything installation, target, and permissions. A listed tool is not automatically executable from the AppForge cloud.
+
+The website's own browser capture is a separate Playwright visitor-capture pipeline. It does not mean the hosted server has every upstream browser, desktop, Android, Apple, Frida, runtime, or binary-analysis capability.

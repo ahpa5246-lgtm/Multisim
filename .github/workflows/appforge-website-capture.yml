@@ -28,7 +28,7 @@ jobs:
           import {captureWebsite} from './verifier/website-study.mjs';
           import {validateStudy,WEBSITE_LIMIT} from './server/website-store.ts';
           const req=JSON.parse(await readFile('website-capture-request.json','utf8'));
-          const evidence=validateStudy(await captureWebsite(req.url,{maxPages:req.single===true?1:3,states:req.states===true}));
+          const evidence=validateStudy(await captureWebsite(req.url,{maxPages:req.single===true?1:3,states:req.states===true,additionalOrigins:Array.isArray(req.additionalOrigins)?req.additionalOrigins:[]}));
           const json=JSON.stringify(evidence);
           if(Buffer.byteLength(json)>WEBSITE_LIMIT)throw Error('Capture too large. Retry with one page.');
           await writeFile('capture.json',json);
