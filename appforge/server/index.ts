@@ -21,6 +21,7 @@ import { nativeEngine, MAX_ENGINE_REQUEST } from './craft-engine.ts';
 import { WEBSITE_LIMIT, webScope } from './website-store.ts';
 import { geminiProvider, localModelProvider, openAIProvider } from './provider.ts';
 import { workflow } from './workflow.ts';
+import { createSkillArchive } from './skill-package.ts';
 
 const hosted = process.env.APPFORGE_HOSTED === 'true';
 const password = process.env.APPFORGE_PASSWORD;
@@ -165,6 +166,17 @@ const server = createServer(async (request, response) => {
   if (!hosted && !allowedHosts.has(request.headers.host ?? '')) return send(403, { error: 'Expected a local host.' });
 
   try {
+    if (request.method === 'GET' && request.url === '/downloads/appforge-website-replication-skill.zip') {
+      const archive = await createSkillArchive();
+      response.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="appforge-website-replication-skill.zip"',
+        'Content-Length': archive.length,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return response.end(archive);
+    }
     if (request.method === 'GET' && request.url === '/api/guild') {
       const mission = store.getMission();
       const selected = mission.provider.toLowerCase();

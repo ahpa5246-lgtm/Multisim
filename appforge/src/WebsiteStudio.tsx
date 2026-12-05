@@ -70,6 +70,26 @@ function Measurements({view}:{view:WebView}){const b=view.blueprint,l=view.layou
   <details><summary>Navigation, headings and forms</summary><h3>Headings</h3>{b.headings.map((x,i)=><p key={i}>H{x.level} · {x.text}</p>)}<h3>Links (observed)</h3>{b.links.map((x,i)=><p key={i}>{x.text} · <code>{x.href}</code></p>)}<h3>Form structure (no values)</h3>{b.forms.map((f,i)=><div key={i}><p>{f.method.toUpperCase()}</p>{f.fields.map((x,j)=><p key={j}>{x.type||x.tag} · {x.label||'No label'} {x.required?'· required':''}</p>)}</div>)}</details>
   <details><summary>Visible text sample</summary><pre>{b.text}</pre></details>
 </div>;}
+function SkillDownloadPanel(){
+  const [copied,setCopied]=useState(false),[copyError,setCopyError]=useState('');
+  const prompt='Use the AppForge Website Replication skill to rebuild this authorized website: [PASTE URL]. Study the reference, plan the routes and components, build an independent responsive implementation, and verify it at 1440, 768, and 390 px. Preserve existing project files and report gaps honestly. No AppForge API key.';
+  async function copyPrompt(){
+    try{await navigator.clipboard.writeText(prompt);setCopied(true);setCopyError('');}
+    catch{setCopyError('Clipboard access is unavailable. The starter prompt is included in the downloaded README.');}
+  }
+  return <Panel title="AppForge Website Replication Skill">
+    <p>Give your coding agent a reusable website-reconstruction workflow inspired by Craft Anything. It studies the reference, creates a blueprint, builds an independent implementation, and checks visual and functional differences.</p>
+    <div className="web-stages">
+      { [['01','Study the reference'],['02','Blueprint pages & components'],['03','Build an independent site'],['04','Check, refine & report']].map(([step,label])=><div key={step}><small>{step} / AGENT WORKFLOW</small><strong>{label}</strong></div>) }
+    </div>
+    <div className="actions">
+      <button type="button" onClick={()=>window.location.assign('/downloads/appforge-website-replication-skill.zip')}>Download Agent Skill · ZIP</button>
+      <button type="button" onClick={()=>void copyPrompt()}>{copied?'Starter prompt copied':'Copy starter prompt'}</button>
+    </div>
+    <p className="subtle">No AppForge API key required. The AI agent must already have a model, browser access, and permission to edit project files. Craft Anything CLI/MCP is optional.</p>
+    {copyError&&<p role="status">{copyError}</p>}
+  </Panel>;
+}
 export default function WebsiteStudio({mission,onCommand}:{mission:Mission;onCommand:()=>void}){
   const [data,setData]=useState<WebSnapshot>({browserConfigured:false,busy:false}),[loading,setLoading]=useState(true),[pending,setPending]=useState(false),[message,setMessage]=useState(''),[path,setPath]=useState(''),[width,setWidth]=useState(1440),[pixel,setPixel]=useState<{similarity:number;changed:number}|null>(null),[pixelError,setPixelError]=useState('');
   const [wipe, setWipe] = useState(false);
@@ -83,8 +103,9 @@ export default function WebsiteStudio({mission,onCommand}:{mission:Mission;onCom
   const aPage=data.reference?.study.pages.find(p=>p.path===selected),bPage=data.candidate?.study.pages.find(p=>p.path===selected);
   const a=aPage?.views.find(v=>v.width===width),b=bPage?.views.find(v=>v.width===width);
   useEffect(()=>{setPixel(null);setPixelError('');if(!a||!b)return;let active=true;Promise.all([decode(picture(a)),decode(picture(b))]).then(([x,y])=>{if(!active)return;if(x.width!==y.width||x.height!==y.height)throw Error('Images differ in dimensions.');let sum=0,changed=0;for(let i=0;i<x.data.length;i+=4){const d=Math.abs(x.data[i]-y.data[i])+Math.abs(x.data[i+1]-y.data[i+1])+Math.abs(x.data[i+2]-y.data[i+2]);sum+=d;if(d/3>24)changed++;}if(active)setPixel({similarity:Math.round((1-sum/(x.width*x.height*765))*10000)/100,changed:Math.round(changed/(x.width*x.height)*10000)/100});}).catch(e=>{if(active)setPixelError(String(e));});return()=>{active=false;};},[a,b]);
-  if(!mission.repository||!mission.application)return <Panel title="Set up a mission first"><p>Save the repository and application in Mission Setup before attaching website evidence.</p></Panel>;
+  if(!mission.repository||!mission.application)return <div className="stack website-studio"><SkillDownloadPanel/><Panel title="Set up a mission first"><p>Save the repository and application in Mission Setup before attaching website evidence.</p></Panel></div>;
   return <div className="stack website-studio">
+    <SkillDownloadPanel/>
     <Panel title="Website reconstruction laboratory">
       <p className="subtle">Clean-room visitor evidence · measured, not imagined</p>
       <div className="web-stages">{[['Scout','Study original'],['Blueprint','Plan routes & components'],['Spark','Build independent code'],['Quill / Aegis','Compare & verify']].map(([agent,step],i)=><div key={agent}><small>0{i+1} / {agent}</small><strong>{step}</strong></div>)}</div>
