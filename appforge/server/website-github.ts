@@ -5,7 +5,7 @@ import { WEBSITE_LIMIT, validateStudy } from './website-store.ts';
 
 const repository='ahpa5246-lgtm/Multisim';
 const base='appforge/experimental-development';
-const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+const sleep=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
 
 function crc32(data:Buffer){
   let crc=0xffffffff;
