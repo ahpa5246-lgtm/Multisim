@@ -101,17 +101,17 @@ try {
       const outline = [...document.querySelectorAll(selectors)].filter(visible).slice(0, 180).map(element => ({
         tag: element.tagName.toLowerCase(),
         role: element.getAttribute('role') || '',
-        name: (element.getAttribute('aria-label') || element.innerText || element.getAttribute('alt') || '').trim().replace(/\\s+/g, ' ').slice(0, 160),
+        name: (element.getAttribute('aria-label') || element.innerText || element.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 160),
         box: box(element),
         style: styleRecord(element),
         type: element.getAttribute('type') || ''
       }));
       const headings = [...document.querySelectorAll('h1,h2,h3,h4')].filter(visible).slice(0, 80).map(element => ({
         level: Number(element.tagName.slice(1)),
-        text: (element.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 180)
+        text: (element.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 180)
       }));
       const links = [...document.querySelectorAll('a[href]')].filter(visible).slice(0, 100).map(element => ({
-        text: (element.innerText || element.getAttribute('aria-label') || '').trim().replace(/\\s+/g, ' ').slice(0, 120),
+        text: (element.innerText || element.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 120),
         href: safeLink(element.href)
       })).filter(link => link.href);
       const forms = [...document.querySelectorAll('form')].filter(visible).slice(0, 20).map(form => ({
