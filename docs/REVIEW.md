@@ -302,3 +302,9 @@ Verification: 15 tests, production build, and diff check passed. The discovery f
 ## AppForge blueprint interface review
 
 Based on experimental-development at 46ed56b. All 63 AppForge server tests passed. TypeScript and Vite production build passed. Chromium exercised six navigation destinations at both viewport sizes, paused and resumed the ticker, opened and closed a keyboard-activated agent dossier, and edited the target application field. No document overflow on any tab. External provider runs and native tool execution were outside this visual check. [Before and after captures](appforge-atlas/README.md).
+
+## AppForge brass palette and animated plates
+
+The six blueprint plates retain the existing navigation and controls. The original Guild colors and brass frames now surround the blue drafting paper. The authored SVGs use articulated motion for up to five seconds on entry. The reduced-motion test initially found an externally rendered SVG still moving in Chromium. Rendering the six trusted local assets inline fixed that issue.
+
+Production build and 63 server tests passed. The browser opened all six sections at widths of 320, 390, 768 and 1440 pixels with no horizontal overflow or uncaught page errors. Consecutive captures differed on every plate at 390 and 1440 pixels and were identical with reduced motion at 320 and 768 pixels. Mission field editing, keyboard dossier open/close and ticker pause/resume were exercised. Mobile sizes are Chromium emulation. [Desktop](appforge-atlas/guild-motion/courier-1440.png) · [Mobile](appforge-atlas/guild-motion/courier-390.png) · [Flight capture](appforge-atlas/guild-motion/courier-flight.gif).

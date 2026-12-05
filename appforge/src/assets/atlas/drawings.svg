@@ -1,1 +1,107 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 190"><g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none"><path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5"/><circle cx="177" cy="99" r="80" stroke-dasharray="2 7"/></g><g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M66 142q-16-4-11-18l40-68q3-9 15-5l173 42-38 66z" fill="#18516d" /><path d="M66 142q15-1 16-15l37-67q3-11-9-11q-12 0-10 10q0 5 7 5" fill="#123c57" /><path d="M84 133l154 17 35-55M111 119l34-42 84 22-30 37zM124 117l26-32 66 17-22 28zM146 90l-6 27 42 8 11-24M155 93l-5 16 27 6" fill="none" /><path d="M218 47l-62 84 49-90z" fill="#123c57" /><path d="M219 44l35 87-47-82z" fill="#18516d" /><path d="M208 42l6-21 8 2-4 23z" fill="#ffca7d" /><ellipse cx="213" cy="46" rx="9" ry="9" fill="#123c57"/><ellipse cx="213" cy="46" rx="3" ry="3" fill="none"/></g></svg>
+<svg viewBox="0 0 330 190" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="drawings-brass" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#ffe6a6" />
+      <stop offset="0.5" stop-color="#c18c49" />
+      <stop offset="1.0" stop-color="#704b32" />
+    </linearGradient>
+    <linearGradient id="drawings-enamel" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#437983" />
+      <stop offset="0.5" stop-color="#234d64" />
+      <stop offset="1.0" stop-color="#102f44" />
+    </linearGradient>
+    <style>@media (prefers-reduced-motion: no-preference) {
+.divider { transform-origin:213px 46px; animation:divider 1.9s ease-in-out 2; } @keyframes divider { 45% {transform:rotate(9deg)} }
+}</style>
+  </defs>
+  <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">
+    <path d="M19 119V82l31-21 31 21m-58 0h54M28 86v26m9-30v27m22-29v9M22 117h29"/>
+    <path d="M24 76l27-19 27 20M233 50l39-18 34 19-35 17zM244 48l27-12 24 14-23 10zM268 65v11m34-22v48l-28 14"/>
+  </g>
+  <g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none">
+    <path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5" />
+    <circle cx="177" cy="99" r="80" stroke-dasharray="2 7" />
+    <path d="M44 177v-5" stroke="#edc785" />
+    <path d="M49 177v-2" stroke="#edc785" />
+    <path d="M54 177v-2" stroke="#edc785" />
+    <path d="M59 177v-2" stroke="#edc785" />
+    <path d="M64 177v-2" stroke="#edc785" />
+    <path d="M69 177v-5" stroke="#edc785" />
+    <path d="M74 177v-2" stroke="#edc785" />
+    <path d="M79 177v-2" stroke="#edc785" />
+    <path d="M84 177v-2" stroke="#edc785" />
+    <path d="M89 177v-2" stroke="#edc785" />
+    <path d="M94 177v-5" stroke="#edc785" />
+    <path d="M99 177v-2" stroke="#edc785" />
+    <path d="M104 177v-2" stroke="#edc785" />
+    <path d="M109 177v-2" stroke="#edc785" />
+    <path d="M114 177v-2" stroke="#edc785" />
+    <path d="M119 177v-5" stroke="#edc785" />
+    <path d="M124 177v-2" stroke="#edc785" />
+    <path d="M129 177v-2" stroke="#edc785" />
+    <path d="M134 177v-2" stroke="#edc785" />
+    <path d="M139 177v-2" stroke="#edc785" />
+    <path d="M144 177v-5" stroke="#edc785" />
+    <path d="M149 177v-2" stroke="#edc785" />
+    <path d="M154 177v-2" stroke="#edc785" />
+    <path d="M159 177v-2" stroke="#edc785" />
+    <path d="M164 177v-2" stroke="#edc785" />
+    <path d="M169 177v-5" stroke="#edc785" />
+    <path d="M174 177v-2" stroke="#edc785" />
+    <path d="M179 177v-2" stroke="#edc785" />
+    <path d="M184 177v-2" stroke="#edc785" />
+    <path d="M189 177v-2" stroke="#edc785" />
+    <path d="M194 177v-5" stroke="#edc785" />
+    <path d="M199 177v-2" stroke="#edc785" />
+    <path d="M204 177v-2" stroke="#edc785" />
+    <path d="M209 177v-2" stroke="#edc785" />
+    <path d="M214 177v-2" stroke="#edc785" />
+    <path d="M219 177v-5" stroke="#edc785" />
+    <path d="M224 177v-2" stroke="#edc785" />
+    <path d="M229 177v-2" stroke="#edc785" />
+    <path d="M234 177v-2" stroke="#edc785" />
+    <path d="M239 177v-2" stroke="#edc785" />
+    <path d="M244 177v-5" stroke="#edc785" />
+    <path d="M249 177v-2" stroke="#edc785" />
+    <path d="M254 177v-2" stroke="#edc785" />
+    <path d="M259 177v-2" stroke="#edc785" />
+    <path d="M264 177v-2" stroke="#edc785" />
+    <path d="M269 177v-5" stroke="#edc785" />
+    <path d="M274 177v-2" stroke="#edc785" />
+    <path d="M279 177v-2" stroke="#edc785" />
+    <path d="M284 177v-2" stroke="#edc785" />
+    <path d="M289 177v-2" stroke="#edc785" />
+    <path d="M294 177v-5" stroke="#edc785" />
+    <path d="M40 179h256M35 154v10m-5-5h10M286 32h10m-5-5v10" />
+  </g>
+  <g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M66 142q-16-4-11-18l40-68q3-9 15-5l173 42-38 66z" fill="url(#drawings-enamel)" />
+    <path d="M66 142q15-1 16-15l37-67q3-11-9-11q-12 0-10 10q0 5 7 5" fill="#123c57" />
+    <path d="M84 133l154 17 35-55M111 119l34-42 84 22-30 37zM124 117l26-32 66 17-22 28zM146 90l-6 27 42 8 11-24M155 93l-5 16 27 6" fill="none" />
+    <path d="M218 47l-62 84 49-90z" fill="#123c57" />
+    <g class="divider">
+      <path d="M219 44l35 87-47-82z" fill="url(#drawings-enamel)" />
+    </g>
+    <path d="M208 42l6-21 8 2-4 23z" fill="url(#drawings-brass)" />
+    <ellipse cx="213" cy="46" rx="9" ry="9" fill="#123c57" />
+    <ellipse cx="213" cy="46" rx="3" ry="3" fill="none" />
+    <g stroke="#edc785" stroke-width=".75" opacity=".95">
+      <path d="M102 125l17 3m-9-8 12 2m30 9 36 7m-32-13 29 7M114 67l27 6" />
+      <path d="M88 135.0l2 -4" />
+      <path d="M101 136.35l2 -4" />
+      <path d="M114 137.7l2 -4" />
+      <path d="M127 139.05l2 -4" />
+      <path d="M140 140.4l2 -4" />
+      <path d="M153 141.75l2 -4" />
+      <path d="M166 143.1l2 -4" />
+      <path d="M179 144.45l2 -4" />
+      <path d="M192 145.8l2 -4" />
+      <path d="M205 147.15l2 -4" />
+      <path d="M218 148.5l2 -4" />
+      <path d="M156 115.0l6 -13" />
+      <path d="M164 116.8l6 -13" />
+      <path d="M172 118.6l6 -13" />
+      <path d="M180 120.4l6 -13" />
+    </g>
+  </g>
+</svg>

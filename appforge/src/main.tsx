@@ -2,12 +2,12 @@ import scoutArt from './assets/pixel-art/scout.png';
 import blueprintArt from './assets/pixel-art/blueprint.png';
 import sparkArt from './assets/pixel-art/spark.png';
 import quillArt from './assets/pixel-art/quill.png';
-import observatoryArt from './assets/atlas/observatory.svg';
-import surveyArt from './assets/atlas/survey.svg';
-import drawingsArt from './assets/atlas/drawings.svg';
-import archiveArt from './assets/atlas/archive.svg';
-import dispatchArt from './assets/atlas/dispatch.svg';
-import pressArt from './assets/atlas/press.svg';
+import observatoryArt from './assets/atlas/observatory.svg?raw';
+import surveyArt from './assets/atlas/survey.svg?raw';
+import drawingsArt from './assets/atlas/drawings.svg?raw';
+import archiveArt from './assets/atlas/archive.svg?raw';
+import dispatchArt from './assets/atlas/dispatch.svg?raw';
+import pressArt from './assets/atlas/press.svg?raw';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Marquee } from './components/ui/marquee.tsx';
@@ -503,7 +503,8 @@ function App() {
     {section==='Command Center'&&data?.githubConfigured&&data.mission.repository&&!data.run&&<div className="actions"><button type="button" disabled={advancing||data.automaticBuild} onClick={()=>void recoverDraft()}>Recover existing GitHub project</button></div>}
     <header className="atlas-heading">
       <div><span className="atlas-phase">Phase 2 · Orchestration</span><h1>{section}</h1></div>
-      <img src={illustration} width={330} height={190} alt="" />
+      {/* The markup comes exclusively from the six bundled, authored SVG files. */}
+      <div className="atlas-plate" aria-hidden="true" dangerouslySetInnerHTML={{ __html: illustration }} />
     </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
     {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}

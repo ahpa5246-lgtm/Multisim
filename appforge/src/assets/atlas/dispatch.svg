@@ -1,1 +1,123 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 190"><g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none"><path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5"/><circle cx="177" cy="99" r="80" stroke-dasharray="2 7"/></g><g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M44 117q48 1 96-23Q109 68 98 24q50 27 88 58 29-17 54-11l18 8 25 2-22 9q-16 20-43 26-43 23-88 7l-76 32 40-32z" fill="#18516d" /><path d="M106 37q19 35 53 54" fill="none" /><path d="M112 41q19 35 53 54" fill="none" /><path d="M118 45q19 35 53 54" fill="none" /><path d="M124 49q19 35 53 54" fill="none" /><path d="M130 53q19 35 53 54" fill="none" /><path d="M136 57q19 35 53 54" fill="none" /><path d="M171 100q21-49 72-78-11 48-52 78z" fill="#123c57" /><path d="M187 91l44 -55" fill="none" /><path d="M191 91l41 -55" fill="none" /><path d="M195 91l38 -55" fill="none" /><path d="M199 91l35 -55" fill="none" /><ellipse cx="243" cy="80" rx="2" ry="2" fill="#ffca7d"/><path d="M237 105l-5 20m4-21 6 17" fill="none" /><path d="M215 125l42-10 7 29-42 10z" fill="#ffca7d" /><path d="M215 125l25 10 17-20" fill="none" stroke="#23475a"/></g></svg>
+<svg viewBox="0 0 330 190" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dispatch-brass" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#ffe6a6" />
+      <stop offset="0.5" stop-color="#c18c49" />
+      <stop offset="1.0" stop-color="#704b32" />
+    </linearGradient>
+    <linearGradient id="dispatch-enamel" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#437983" />
+      <stop offset="0.5" stop-color="#234d64" />
+      <stop offset="1.0" stop-color="#102f44" />
+    </linearGradient>
+    <style>@media (prefers-reduced-motion: no-preference) {
+.far-wing { transform-origin:171px 96px; animation:far-wing 0.88s ease-in-out 5; } @keyframes far-wing { 42% {transform:rotate(-11deg) scaleY(.42)} }
+.near-wing { transform-origin:181px 96px; animation:near-wing 0.88s ease-in-out 5; } @keyframes near-wing { 48% {transform:rotate(13deg) scaleY(.34)} }
+.letter { transform-origin:237px 105px; animation:letter 0.98s ease-in-out 2; } @keyframes letter { 45% {transform:rotate(10deg)} }
+svg &gt; .flight { animation:glide 2.2s ease-in-out 2; } @keyframes glide {50% {transform:translate(2px,-4px)}}
+}</style>
+  </defs>
+  <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">
+    <path d="M9 107q10-10 24-8 0-12 12-14 15-3 21 8 11-3 18 6H45"/>
+    <path d="M243 43q8-8 18-6 4-12 16-11 11 0 15 9 13-2 20 8h-40"/>
+    <path d="M13 159q34-14 59-6t59-3m121 8q28-13 61-7"/>
+    <path d="M36 130l31-7m-44 15 22-5"/>
+  </g>
+  <g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none">
+    <path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5" />
+    <circle cx="177" cy="99" r="80" stroke-dasharray="2 7" />
+    <path d="M44 177v-5" stroke="#edc785" />
+    <path d="M49 177v-2" stroke="#edc785" />
+    <path d="M54 177v-2" stroke="#edc785" />
+    <path d="M59 177v-2" stroke="#edc785" />
+    <path d="M64 177v-2" stroke="#edc785" />
+    <path d="M69 177v-5" stroke="#edc785" />
+    <path d="M74 177v-2" stroke="#edc785" />
+    <path d="M79 177v-2" stroke="#edc785" />
+    <path d="M84 177v-2" stroke="#edc785" />
+    <path d="M89 177v-2" stroke="#edc785" />
+    <path d="M94 177v-5" stroke="#edc785" />
+    <path d="M99 177v-2" stroke="#edc785" />
+    <path d="M104 177v-2" stroke="#edc785" />
+    <path d="M109 177v-2" stroke="#edc785" />
+    <path d="M114 177v-2" stroke="#edc785" />
+    <path d="M119 177v-5" stroke="#edc785" />
+    <path d="M124 177v-2" stroke="#edc785" />
+    <path d="M129 177v-2" stroke="#edc785" />
+    <path d="M134 177v-2" stroke="#edc785" />
+    <path d="M139 177v-2" stroke="#edc785" />
+    <path d="M144 177v-5" stroke="#edc785" />
+    <path d="M149 177v-2" stroke="#edc785" />
+    <path d="M154 177v-2" stroke="#edc785" />
+    <path d="M159 177v-2" stroke="#edc785" />
+    <path d="M164 177v-2" stroke="#edc785" />
+    <path d="M169 177v-5" stroke="#edc785" />
+    <path d="M174 177v-2" stroke="#edc785" />
+    <path d="M179 177v-2" stroke="#edc785" />
+    <path d="M184 177v-2" stroke="#edc785" />
+    <path d="M189 177v-2" stroke="#edc785" />
+    <path d="M194 177v-5" stroke="#edc785" />
+    <path d="M199 177v-2" stroke="#edc785" />
+    <path d="M204 177v-2" stroke="#edc785" />
+    <path d="M209 177v-2" stroke="#edc785" />
+    <path d="M214 177v-2" stroke="#edc785" />
+    <path d="M219 177v-5" stroke="#edc785" />
+    <path d="M224 177v-2" stroke="#edc785" />
+    <path d="M229 177v-2" stroke="#edc785" />
+    <path d="M234 177v-2" stroke="#edc785" />
+    <path d="M239 177v-2" stroke="#edc785" />
+    <path d="M244 177v-5" stroke="#edc785" />
+    <path d="M249 177v-2" stroke="#edc785" />
+    <path d="M254 177v-2" stroke="#edc785" />
+    <path d="M259 177v-2" stroke="#edc785" />
+    <path d="M264 177v-2" stroke="#edc785" />
+    <path d="M269 177v-5" stroke="#edc785" />
+    <path d="M274 177v-2" stroke="#edc785" />
+    <path d="M279 177v-2" stroke="#edc785" />
+    <path d="M284 177v-2" stroke="#edc785" />
+    <path d="M289 177v-2" stroke="#edc785" />
+    <path d="M294 177v-5" stroke="#edc785" />
+    <path d="M40 179h256M35 154v10m-5-5h10M286 32h10m-5-5v10" />
+  </g>
+  <g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round" class="flight">
+    <path d="M44 117q48 1 96-23 25-8 46-12 29-17 54-11l18 8 25 2-22 9q-16 20-43 26-43 23-88 7l-76 32 40-32z" fill="url(#dispatch-enamel)" />
+    <g class="far-wing">
+      <path d="M140 99Q109 68 98 24q50 27 92 63l-19 16z" fill="url(#dispatch-enamel)" />
+      <path d="M106 37q19 35 53 54" fill="none" />
+      <path d="M112 41q19 35 53 54" fill="none" />
+      <path d="M118 45q19 35 53 54" fill="none" />
+      <path d="M124 49q19 35 53 54" fill="none" />
+      <path d="M130 53q19 35 53 54" fill="none" />
+      <path d="M136 57q19 35 53 54" fill="none" />
+    </g>
+    <g class="near-wing">
+      <path d="M171 100q21-49 72-78-11 48-52 78z" fill="#123c57" />
+      <path d="M187 91l44 -55" fill="none" />
+      <path d="M191 91l41 -55" fill="none" />
+      <path d="M195 91l38 -55" fill="none" />
+      <path d="M199 91l35 -55" fill="none" />
+      <path d="M184 91q22 -19 39 -48" stroke="#edc785" stroke-width=".65" />
+      <path d="M188 90q21 -19 36 -48" stroke="#edc785" stroke-width=".65" />
+      <path d="M192 89q20 -19 33 -48" stroke="#edc785" stroke-width=".65" />
+      <path d="M196 88q19 -19 30 -48" stroke="#edc785" stroke-width=".65" />
+      <path d="M200 87q18 -19 27 -48" stroke="#edc785" stroke-width=".65" />
+      <path d="M204 86q17 -19 24 -48" stroke="#edc785" stroke-width=".65" />
+    </g>
+    <ellipse cx="243" cy="80" rx="2" ry="2" fill="url(#dispatch-brass)" />
+    <g class="letter">
+      <path d="M237 105l-5 20m4-21 6 17" fill="none" />
+      <path d="M215 125l42-10 7 29-42 10z" fill="url(#dispatch-brass)" />
+      <path d="M215 125l25 10 17-20" fill="none" stroke="#23475a" />
+      <circle cx="239" cy="134" r="3" fill="#a34e3b" stroke="#edc785" stroke-width="1" />
+    </g>
+    <g stroke="#edc785" stroke-width=".75" opacity=".95">
+      <path d="M107 115q9 5 18-1" stroke-width=".9" />
+      <path d="M116 114q9 5 18-1" stroke-width=".9" />
+      <path d="M125 113q9 5 18-1" stroke-width=".9" />
+      <path d="M134 115q9 5 18-1" stroke-width=".9" />
+      <path d="M143 114q9 5 18-1" stroke-width=".9" />
+      <path d="M152 113q9 5 18-1" stroke-width=".9" />
+      <path d="M236 76q11-4 18 3m-42 20q15 5 28-3M60 145l55-24m-58 0 43-4" />
+    </g>
+  </g>
+</svg>

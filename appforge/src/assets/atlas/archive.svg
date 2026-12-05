@@ -1,1 +1,153 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 190"><g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none"><path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5"/><circle cx="177" cy="99" r="80" stroke-dasharray="2 7"/></g><g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M76 58l175-20 29 20v83l-177 24-27-21z" fill="#123c57" /><path d="M76 58l27 19 177-19M103 77v88" fill="none" /><path d="M116 87l150-18v56l-150 20z" fill="#18516d" /><ellipse cx="151" cy="114" rx="23" ry="23" fill="#123c57"/><ellipse cx="151" cy="114" rx="8" ry="8" fill="#18516d"/><ellipse cx="166.0" cy="114.0" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="155.6" cy="128.3" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="138.9" cy="122.8" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="138.9" cy="105.2" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="155.6" cy="99.7" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="229" cy="101" rx="23" ry="23" fill="#123c57"/><ellipse cx="229" cy="101" rx="8" ry="8" fill="#18516d"/><ellipse cx="244.0" cy="101.0" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="233.6" cy="115.3" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="216.9" cy="109.8" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="216.9" cy="92.2" rx="4" ry="4" fill="#ffca7d"/><ellipse cx="233.6" cy="86.7" rx="4" ry="4" fill="#ffca7d"/><path d="M149 137l83-13M129 152l99-12M80 70l16 12m-16-4 16 12m-16-4 16 12" fill="none" /></g></svg>
+<svg viewBox="0 0 330 190" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="archive-brass" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#ffe6a6" />
+      <stop offset="0.5" stop-color="#c18c49" />
+      <stop offset="1.0" stop-color="#704b32" />
+    </linearGradient>
+    <linearGradient id="archive-enamel" x2=".35" y2="1">
+      <stop offset="0.0" stop-color="#437983" />
+      <stop offset="0.5" stop-color="#234d64" />
+      <stop offset="1.0" stop-color="#102f44" />
+    </linearGradient>
+    <style>@media (prefers-reduced-motion: no-preference) {
+.takeup { transform-origin:151px 114px; animation:takeup 4s ease-in-out 1; } @keyframes takeup { 100% {transform:rotate(360deg)} }
+.supply { transform-origin:229px 101px; animation:supply 4s ease-in-out 1; } @keyframes supply { 100% {transform:rotate(360deg)} }
+}</style>
+  </defs>
+  <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">
+    <path d="M18 47l48-8v101l-48 7zM23 53l37-6v20l-37 6zM23 81l37-6v20l-37 6zM23 109l37-6v20l-37 6zM35 58l12-2m-12 30 12-2m-12 30 12-2"/>
+    <path d="M285 54l27-4v90l-27 4m2-73 21-4m-21 28 21-4m-21 28 21-4"/>
+  </g>
+  <g stroke="#74b5c8" stroke-width=".65" opacity=".55" fill="none">
+    <path d="M26 155h278M65 30v145M266 27v148" stroke-dasharray="3 5" />
+    <circle cx="177" cy="99" r="80" stroke-dasharray="2 7" />
+    <path d="M44 177v-5" stroke="#edc785" />
+    <path d="M49 177v-2" stroke="#edc785" />
+    <path d="M54 177v-2" stroke="#edc785" />
+    <path d="M59 177v-2" stroke="#edc785" />
+    <path d="M64 177v-2" stroke="#edc785" />
+    <path d="M69 177v-5" stroke="#edc785" />
+    <path d="M74 177v-2" stroke="#edc785" />
+    <path d="M79 177v-2" stroke="#edc785" />
+    <path d="M84 177v-2" stroke="#edc785" />
+    <path d="M89 177v-2" stroke="#edc785" />
+    <path d="M94 177v-5" stroke="#edc785" />
+    <path d="M99 177v-2" stroke="#edc785" />
+    <path d="M104 177v-2" stroke="#edc785" />
+    <path d="M109 177v-2" stroke="#edc785" />
+    <path d="M114 177v-2" stroke="#edc785" />
+    <path d="M119 177v-5" stroke="#edc785" />
+    <path d="M124 177v-2" stroke="#edc785" />
+    <path d="M129 177v-2" stroke="#edc785" />
+    <path d="M134 177v-2" stroke="#edc785" />
+    <path d="M139 177v-2" stroke="#edc785" />
+    <path d="M144 177v-5" stroke="#edc785" />
+    <path d="M149 177v-2" stroke="#edc785" />
+    <path d="M154 177v-2" stroke="#edc785" />
+    <path d="M159 177v-2" stroke="#edc785" />
+    <path d="M164 177v-2" stroke="#edc785" />
+    <path d="M169 177v-5" stroke="#edc785" />
+    <path d="M174 177v-2" stroke="#edc785" />
+    <path d="M179 177v-2" stroke="#edc785" />
+    <path d="M184 177v-2" stroke="#edc785" />
+    <path d="M189 177v-2" stroke="#edc785" />
+    <path d="M194 177v-5" stroke="#edc785" />
+    <path d="M199 177v-2" stroke="#edc785" />
+    <path d="M204 177v-2" stroke="#edc785" />
+    <path d="M209 177v-2" stroke="#edc785" />
+    <path d="M214 177v-2" stroke="#edc785" />
+    <path d="M219 177v-5" stroke="#edc785" />
+    <path d="M224 177v-2" stroke="#edc785" />
+    <path d="M229 177v-2" stroke="#edc785" />
+    <path d="M234 177v-2" stroke="#edc785" />
+    <path d="M239 177v-2" stroke="#edc785" />
+    <path d="M244 177v-5" stroke="#edc785" />
+    <path d="M249 177v-2" stroke="#edc785" />
+    <path d="M254 177v-2" stroke="#edc785" />
+    <path d="M259 177v-2" stroke="#edc785" />
+    <path d="M264 177v-2" stroke="#edc785" />
+    <path d="M269 177v-5" stroke="#edc785" />
+    <path d="M274 177v-2" stroke="#edc785" />
+    <path d="M279 177v-2" stroke="#edc785" />
+    <path d="M284 177v-2" stroke="#edc785" />
+    <path d="M289 177v-2" stroke="#edc785" />
+    <path d="M294 177v-5" stroke="#edc785" />
+    <path d="M40 179h256M35 154v10m-5-5h10M286 32h10m-5-5v10" />
+  </g>
+  <g fill="none" stroke="#c0e1e7" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M76 58l175-20 29 20v83l-177 24-27-21z" fill="#123c57" />
+    <path d="M76 58l27 19 177-19M103 77v88" fill="none" />
+    <path d="M116 87l150-18v56l-150 20z" fill="url(#archive-enamel)" />
+    <g class="takeup">
+      <ellipse cx="151" cy="114" rx="23" ry="23" fill="#123c57" />
+      <ellipse cx="151" cy="114" rx="8" ry="8" fill="url(#archive-enamel)" />
+      <ellipse cx="166.0" cy="114.0" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="155.6" cy="128.3" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="138.9" cy="122.8" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="138.9" cy="105.2" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="155.6" cy="99.7" rx="4" ry="4" fill="url(#archive-brass)" />
+      <circle cx="171.0" cy="114.0" r="0.8" fill="#e2b269" />
+      <circle cx="169.48" cy="121.65" r="0.8" fill="#e2b269" />
+      <circle cx="165.14" cy="128.14" r="0.8" fill="#e2b269" />
+      <circle cx="158.65" cy="132.48" r="0.8" fill="#e2b269" />
+      <circle cx="151.0" cy="134.0" r="0.8" fill="#e2b269" />
+      <circle cx="143.35" cy="132.48" r="0.8" fill="#e2b269" />
+      <circle cx="136.86" cy="128.14" r="0.8" fill="#e2b269" />
+      <circle cx="132.52" cy="121.65" r="0.8" fill="#e2b269" />
+      <circle cx="131.0" cy="114.0" r="0.8" fill="#e2b269" />
+      <circle cx="132.52" cy="106.35" r="0.8" fill="#e2b269" />
+      <circle cx="136.86" cy="99.86" r="0.8" fill="#e2b269" />
+      <circle cx="143.35" cy="95.52" r="0.8" fill="#e2b269" />
+      <circle cx="151.0" cy="94.0" r="0.8" fill="#e2b269" />
+      <circle cx="158.65" cy="95.52" r="0.8" fill="#e2b269" />
+      <circle cx="165.14" cy="99.86" r="0.8" fill="#e2b269" />
+      <circle cx="169.48" cy="106.35" r="0.8" fill="#e2b269" />
+    </g>
+    <g class="supply">
+      <ellipse cx="229" cy="101" rx="23" ry="23" fill="#123c57" />
+      <ellipse cx="229" cy="101" rx="8" ry="8" fill="url(#archive-enamel)" />
+      <ellipse cx="244.0" cy="101.0" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="233.6" cy="115.3" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="216.9" cy="109.8" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="216.9" cy="92.2" rx="4" ry="4" fill="url(#archive-brass)" />
+      <ellipse cx="233.6" cy="86.7" rx="4" ry="4" fill="url(#archive-brass)" />
+      <circle cx="249.0" cy="101.0" r="0.8" fill="#e2b269" />
+      <circle cx="247.48" cy="108.65" r="0.8" fill="#e2b269" />
+      <circle cx="243.14" cy="115.14" r="0.8" fill="#e2b269" />
+      <circle cx="236.65" cy="119.48" r="0.8" fill="#e2b269" />
+      <circle cx="229.0" cy="121.0" r="0.8" fill="#e2b269" />
+      <circle cx="221.35" cy="119.48" r="0.8" fill="#e2b269" />
+      <circle cx="214.86" cy="115.14" r="0.8" fill="#e2b269" />
+      <circle cx="210.52" cy="108.65" r="0.8" fill="#e2b269" />
+      <circle cx="209.0" cy="101.0" r="0.8" fill="#e2b269" />
+      <circle cx="210.52" cy="93.35" r="0.8" fill="#e2b269" />
+      <circle cx="214.86" cy="86.86" r="0.8" fill="#e2b269" />
+      <circle cx="221.35" cy="82.52" r="0.8" fill="#e2b269" />
+      <circle cx="229.0" cy="81.0" r="0.8" fill="#e2b269" />
+      <circle cx="236.65" cy="82.52" r="0.8" fill="#e2b269" />
+      <circle cx="243.14" cy="86.86" r="0.8" fill="#e2b269" />
+      <circle cx="247.48" cy="93.35" r="0.8" fill="#e2b269" />
+    </g>
+    <path d="M149 137l83-13M129 152l99-12M80 70l16 12m-16-4 16 12m-16-4 16 12" fill="none" />
+    <g stroke="#edc785" stroke-width=".75" opacity=".95">
+      <path d="M113 69.0l-9 -5" />
+      <path d="M125 67.5l-9 -5" />
+      <path d="M137 66.0l-9 -5" />
+      <path d="M149 64.5l-9 -5" />
+      <path d="M161 63.0l-9 -5" />
+      <path d="M173 61.5l-9 -5" />
+      <path d="M185 60.0l-9 -5" />
+      <path d="M197 58.5l-9 -5" />
+      <path d="M209 57.0l-9 -5" />
+      <circle cx="109" cy="81" r="2" />
+      <path d="M108 82l2-2" />
+      <circle cx="270" cy="64" r="2" />
+      <path d="M269 65l2-2" />
+      <circle cx="110" cy="154" r="2" />
+      <path d="M109 155l2-2" />
+      <circle cx="271" cy="136" r="2" />
+      <path d="M270 137l2-2" />
+    </g>
+  </g>
+</svg>
