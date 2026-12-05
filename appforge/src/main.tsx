@@ -2,11 +2,13 @@ import scoutArt from './assets/pixel-art/scout.png';
 import blueprintArt from './assets/pixel-art/blueprint.png';
 import sparkArt from './assets/pixel-art/spark.png';
 import quillArt from './assets/pixel-art/quill.png';
-import missionArt from './assets/pixel-art/mission.png';
-import blueprintsArt from './assets/pixel-art/blueprints.png';
-import memoryArt from './assets/pixel-art/memory.png';
-import courierArt from './assets/pixel-art/courier.png';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import observatoryArt from './assets/atlas/observatory.svg';
+import surveyArt from './assets/atlas/survey.svg';
+import drawingsArt from './assets/atlas/drawings.svg';
+import archiveArt from './assets/atlas/archive.svg';
+import dispatchArt from './assets/atlas/dispatch.svg';
+import pressArt from './assets/atlas/press.svg';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Marquee } from './components/ui/marquee.tsx';
 import { InteractiveHoverButton } from './components/ui/interactive-hover-button.tsx';
@@ -19,6 +21,7 @@ import { OperationalReports, MemoryVault, CourierAlerts } from './OperationsPane
 import WebsiteStudio from './WebsiteStudio.tsx';
 import type { OperationsSnapshot } from '../server/operations.ts';
 import './style.css';
+import './atlas.css';
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts', 'Website Studio'] as const;
 type Section = typeof sections[number];
@@ -27,14 +30,14 @@ const titles: Record<Role, string> = { Scout: 'Researcher', Blueprint: 'Architec
 const portraits: Record<Role, string> = {
   Scout: scoutArt, Blueprint: blueprintArt, Spark: sparkArt, Quill: quillArt,
 };
-const sectionArt: Partial<Record<Section, string>> = {
-  'Mission Setup': missionArt,
-  'Blueprints & Reports': blueprintsArt,
-  'Memory Vault': memoryArt,
-  'Courier & Alerts': courierArt,
-  'Website Studio': blueprintsArt,
+const sectionArt: Record<Section, string> = {
+  'Command Center': observatoryArt,
+  'Mission Setup': surveyArt,
+  'Blueprints & Reports': drawingsArt,
+  'Memory Vault': archiveArt,
+  'Courier & Alerts': dispatchArt,
+  'Website Studio': pressArt,
 };
-const BackgroundCubesGrid = lazy(() => import('./components/ui/background-cubes-grid.tsx'));
 
 function Portrait({ role }: { role: Role }) {
   return <img className="portrait" src={portraits[role]} width={64} height={80} alt="" />;
@@ -191,13 +194,6 @@ function Command({ data, act, save }: { data: GuildSnapshot; act: (action: strin
     finally { setPending(false); }
   }
   return <>
-    <div className="guild-banner" aria-hidden="true">
-      <div className="landscape-ripples"><Suspense fallback={null}>
-        <BackgroundCubesGrid cellSize={26} amplitude={.28} idleRipples idleDelay={2.5}
-          topColor="#313431" leftColor="#2d312e" rightColor="#3b3830" glowColor="#d5a56d" glow={.65} />
-      </Suspense></div>
-      <div className="banner-medallion">✦</div>
-    </div>
     <div className="guild-ticker" data-paused={tickerPaused}>
     <Marquee className="guild-marquee" pauseOnHover repeat={2} aria-label="Guild roles">
       {roles.map(role => <span key={role}>{role} · {titles[role]}</span>)}
@@ -505,9 +501,9 @@ function App() {
   const illustration = sectionArt[section];
   const sectionContent = <div className={`guild-section guild-section-${sections.indexOf(section)}`}>
     {section==='Command Center'&&data?.githubConfigured&&data.mission.repository&&!data.run&&<div className="actions"><button type="button" disabled={advancing||data.automaticBuild} onClick={()=>void recoverDraft()}>Recover existing GitHub project</button></div>}
-    <header className="guild-heading">
-      <div><h1>{section}</h1><span className="phase">Phase 2 · Orchestration</span></div>
-      {illustration && <img src={illustration} width={192} height={96} alt="" />}
+    <header className="atlas-heading">
+      <div><span className="atlas-phase">Phase 2 · Orchestration</span><h1>{section}</h1></div>
+      <img src={illustration} width={330} height={190} alt="" />
     </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
     {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
