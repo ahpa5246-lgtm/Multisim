@@ -11,9 +11,9 @@
       <stop offset="1.0" stop-color="#102f44" />
     </linearGradient>
     <style>@media (prefers-reduced-motion: no-preference) {
-.flywheel { transform-origin:189px 85px; animation:flywheel 3.8s ease-in-out 1; } @keyframes flywheel { 100% {transform:rotate(360deg)} }
-.lever { transform-origin:146px 80px; animation:lever 1.9s ease-in-out 2; } @keyframes lever { 45% {transform:rotate(5deg)} }
-.paper { transform-origin:0 0; animation:paper 1.9s ease-in-out 2; } @keyframes paper { 50% {transform:translate(-1px,5px)} }
+.flywheel { transform-origin:189px 85px; animation:flywheel 3.8s ease-in-out infinite; } @keyframes flywheel { 100% {transform:rotate(360deg)} }
+.lever { transform-origin:146px 80px; animation:lever 1.9s ease-in-out infinite; } @keyframes lever { 45% {transform:rotate(5deg)} }
+.paper { transform-origin:0 0; animation:paper 1.9s ease-in-out infinite; } @keyframes paper { 50% {transform:translate(-1px,5px)} }
 }</style>
   </defs>
   <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">

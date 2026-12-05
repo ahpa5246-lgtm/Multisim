@@ -8,7 +8,7 @@ import drawingsArt from './assets/atlas/drawings.svg?raw';
 import archiveArt from './assets/atlas/archive.svg?raw';
 import dispatchArt from './assets/atlas/dispatch.svg?raw';
 import pressArt from './assets/atlas/press.svg?raw';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Marquee } from './components/ui/marquee.tsx';
 import { InteractiveHoverButton } from './components/ui/interactive-hover-button.tsx';
@@ -18,10 +18,12 @@ import { assignments, roles } from './contracts.ts';
 import type { AgentState, GuildRun, GuildSnapshot, Mission, Role } from './contracts.ts';
 import { WorkbenchPreview } from './WorkbenchPreview.tsx';
 import { OperationalReports, MemoryVault, CourierAlerts } from './OperationsPanels.tsx';
-import WebsiteStudio from './WebsiteStudio.tsx';
+import AnimatedPlate from './AnimatedPlate.tsx';
 import type { OperationsSnapshot } from '../server/operations.ts';
 import './style.css';
 import './atlas.css';
+
+const WebsiteStudio = lazy(() => import('./WebsiteStudio.tsx'));
 
 const sections = ['Command Center', 'Mission Setup', 'Blueprints & Reports', 'Memory Vault', 'Courier & Alerts', 'Website Studio'] as const;
 type Section = typeof sections[number];
@@ -503,15 +505,14 @@ function App() {
     {section==='Command Center'&&data?.githubConfigured&&data.mission.repository&&!data.run&&<div className="actions"><button type="button" disabled={advancing||data.automaticBuild} onClick={()=>void recoverDraft()}>Recover existing GitHub project</button></div>}
     <header className="atlas-heading">
       <div><span className="atlas-phase">Phase 2 · Orchestration</span><h1>{section}</h1></div>
-      {/* The markup comes exclusively from the six bundled, authored SVG files. */}
-      <div className="atlas-plate" aria-hidden="true" dangerouslySetInnerHTML={{ __html: illustration }} />
+      <AnimatedPlate artwork={illustration} />
     </header>
     {data && section === 'Command Center' && <Command data={data} act={act} save={save} />}
     {data && section === 'Mission Setup' && <Setup mission={data.mission} instructions={data.instructions} save={save} />}
     {data && section === 'Blueprints & Reports' && <><OperationalReports data={data} approve={async()=>{if(!data.run)throw Error('No plan.');await act('approve',data.run.taskId);}}/><Reports data={data} /></>}
     {data && section === 'Memory Vault' && <MemoryVault data={data} act={operation} />}
     {data && section === 'Courier & Alerts' && <CourierAlerts data={data} act={operation} refresh={()=>setAttempt(v=>v+1)} />}
-    {data && section === 'Website Studio' && <WebsiteStudio mission={data.mission} onCommand={()=>setSection('Command Center')}/>}
+    {data && section === 'Website Studio' && <Suspense fallback={<p role="status">Loading Website Studio…</p>}><WebsiteStudio mission={data.mission} onCommand={()=>setSection('Command Center')}/></Suspense>}
   </div>;
 
   return <div className="shell">

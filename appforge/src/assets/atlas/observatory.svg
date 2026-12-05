@@ -11,7 +11,7 @@
       <stop offset="1.0" stop-color="#102f44" />
     </linearGradient>
     <style>@media (prefers-reduced-motion: no-preference) {
-.scope { transform-origin:158px 79px; animation:scope 2.2s ease-in-out 2; } @keyframes scope { 45% {transform:rotate(-9deg)} }
+.scope { transform-origin:158px 79px; animation:scope 2.2s ease-in-out infinite; } @keyframes scope { 45% {transform:rotate(-9deg)} }
 }</style>
   </defs>
   <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">

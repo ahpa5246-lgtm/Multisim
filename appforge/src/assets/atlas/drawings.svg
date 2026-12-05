@@ -11,7 +11,7 @@
       <stop offset="1.0" stop-color="#102f44" />
     </linearGradient>
     <style>@media (prefers-reduced-motion: no-preference) {
-.divider { transform-origin:213px 46px; animation:divider 1.9s ease-in-out 2; } @keyframes divider { 45% {transform:rotate(9deg)} }
+.divider { transform-origin:213px 46px; animation:divider 1.9s ease-in-out infinite; } @keyframes divider { 45% {transform:rotate(9deg)} }
 }</style>
   </defs>
   <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">

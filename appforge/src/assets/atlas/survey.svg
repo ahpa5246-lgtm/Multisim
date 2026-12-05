@@ -11,7 +11,7 @@
       <stop offset="1.0" stop-color="#102f44" />
     </linearGradient>
     <style>@media (prefers-reduced-motion: no-preference) {
-.needle { transform-origin:220px 101px; animation:needle 2s ease-in-out 2; } @keyframes needle { 45% {transform:rotate(-32deg)} }
+.needle { transform-origin:220px 101px; animation:needle 2s ease-in-out infinite; } @keyframes needle { 45% {transform:rotate(-32deg)} }
 }</style>
   </defs>
   <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">

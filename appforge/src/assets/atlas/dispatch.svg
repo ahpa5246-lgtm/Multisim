@@ -11,10 +11,10 @@
       <stop offset="1.0" stop-color="#102f44" />
     </linearGradient>
     <style>@media (prefers-reduced-motion: no-preference) {
-.far-wing { transform-origin:171px 96px; animation:far-wing 0.88s ease-in-out 5; } @keyframes far-wing { 42% {transform:rotate(-11deg) scaleY(.42)} }
-.near-wing { transform-origin:181px 96px; animation:near-wing 0.88s ease-in-out 5; } @keyframes near-wing { 48% {transform:rotate(13deg) scaleY(.34)} }
-.letter { transform-origin:237px 105px; animation:letter 0.98s ease-in-out 2; } @keyframes letter { 45% {transform:rotate(10deg)} }
-svg &gt; .flight { animation:glide 2.2s ease-in-out 2; } @keyframes glide {50% {transform:translate(2px,-4px)}}
+.far-wing { transform-origin:171px 96px; animation:far-wing 0.88s ease-in-out infinite; } @keyframes far-wing { 42% {transform:rotate(-11deg) scaleY(.42)} }
+.near-wing { transform-origin:181px 96px; animation:near-wing 0.88s ease-in-out infinite; } @keyframes near-wing { 48% {transform:rotate(13deg) scaleY(.34)} }
+.letter { transform-origin:237px 105px; animation:letter 0.98s ease-in-out infinite; } @keyframes letter { 45% {transform:rotate(10deg)} }
+svg &gt; .flight { animation:glide 2.2s ease-in-out infinite; } @keyframes glide {50% {transform:translate(2px,-4px)}}
 }</style>
   </defs>
   <g fill="none" stroke="#a5cccc" stroke-width=".9" opacity=".58">

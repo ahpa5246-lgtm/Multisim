@@ -44,3 +44,10 @@ nav button { min-height:44px; }
 
 .atlas-plate { min-width:0; }
 .atlas-plate svg { display:block; }
+.plate-frame { position:relative; min-width:0; }
+.plate-control { position:absolute; right:0; bottom:0; min-width:2.75rem; min-height:2.75rem; }
+.plate-frame[data-still="true"] .atlas-plate * { animation-play-state:paused !important; }
+@media(prefers-reduced-motion:reduce) { .plate-control { display:none; } }
+.capture-wipe { display:grid; position:relative; overflow:hidden; }
+.capture-wipe img { grid-area:1 / 1; width:100%; height:auto; display:block; }
+.capture-wipe span { position:absolute; top:0; bottom:0; border-left:2px solid #ffdf9c; pointer-events:none; }
