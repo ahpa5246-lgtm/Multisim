@@ -157,3 +157,34 @@ Load only the references needed for the current step:
 - Acceptance report template: references/report-template.md
 - Official source map and attribution: references/source-map.md
 - Full upstream 311-tool index: references/upstream-tool-index.md
+
+
+### Independent offline parity lab
+
+For an authorized self-contained reference HTML and candidate HTML, use
+`scripts/parity_lab.py` from this package. It integrates Playwright
+(browser interactions), Pillow and NumPy (pixel difference maps),
+scikit-image (SSIM), Beautiful Soup and lxml (static HTML regressions).
+Install the pinned versions from the script's docstring in a separate
+virtual environment only after approval. Run it on a disposable,
+network-isolated machine/container without credentials.
+
+- `python scripts/parity_lab.py --unit-test --out parity-unit`: deterministic image, HTML and suite-validation controls.
+- `python scripts/parity_lab.py --self-test --out parity-selftest`: counter, calculator and persisted-value browser fixtures, with intentionally broken negative controls.
+- `python scripts/parity_lab.py --reference reference.html --candidate candidate.html --suite suite.json --out parity-evidence`: operator-authored independent functional assertions, screenshots before and after interaction at 1440/768/390 px, changed-pixel masks, SSIM and JSON evidence.
+
+Treat every failure or blocked browser as unverified; never substitute a
+passing unit test for functional acceptance. Default thresholds are 3%
+changed pixels (RGB channel difference >16) and SSIM ≥0.97, adjustable
+by the operator in the suite. These thresholds are not universal
+quality guarantees. The tool does not cover live backends, external
+assets, full accessibility compliance or entire multi-page applications.
+It is a local companion tool, not a new hosted endpoint.
+
+Upstream projects (installed as packages; not copied into this repository):
+[Playwright](https://github.com/microsoft/playwright-python),
+[Pillow](https://github.com/python-pillow/Pillow),
+[NumPy](https://github.com/numpy/numpy),
+[scikit-image](https://github.com/scikit-image/scikit-image),
+[Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/),
+[lxml](https://github.com/lxml/lxml). Preserve their upstream licenses.
