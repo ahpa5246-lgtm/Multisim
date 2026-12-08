@@ -1,0 +1,33 @@
+name: AppForge parity lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [review/appforge-blueprint-atlas]
+    paths:
+      - 'appforge/skills/appforge-website-replication/scripts/parity_lab.py'
+      - '.github/workflows/appforge-parity-lab.yml'
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: appforge/skills/appforge-website-replication
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install playwright==1.57.0 Pillow==12.3.0 numpy==2.3.5 scikit-image==0.26.0 beautifulsoup4==4.14.3 lxml==6.1.1
+      - run: python scripts/parity_lab.py --unit-test --out parity-unit
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/parity_lab.py --self-test --out parity-browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-evidence
+          path: |
+            appforge/skills/appforge-website-replication/parity-unit
+            appforge/skills/appforge-website-replication/parity-browser
